@@ -33,6 +33,9 @@ struct SettingsView: View {
     @State private var showCategoryDebug = false
     @State private var showBiometricError = false
     @State private var biometricError: String?
+    @State private var showPaywall = false
+
+    @StateObject private var storeManager = StoreManager.shared
     
     var body: some View {
         List {
@@ -78,6 +81,72 @@ struct SettingsView: View {
             //     Text("Kullanıcı Profili")
             // }
             
+            // Subscription Section
+            // App Store politikasi: abonelik satan uygulamalar, aboneligi yonetme
+            // ve satin alimlari geri yukleme yollarini uygulama icinde sunmali.
+            Section {
+                if storeManager.isPremium {
+                    HStack {
+                        Image(systemName: "crown.fill")
+                            .foregroundColor(.orange)
+                        Text(storeManager.willAutoRenew
+                             ? NSLocalizedString("settings.premium.active", comment: "Premium active")
+                             : NSLocalizedString("settings.premium.canceled", comment: "Premium canceled"))
+                    }
+
+                    Button {
+                        if let url = storeManager.manageSubscriptionsURL {
+                            UIApplication.shared.open(url)
+                        }
+                    } label: {
+                        HStack {
+                            Image(systemName: "gear")
+                                .foregroundColor(.blue)
+                            Text(NSLocalizedString("settings.manage.subscription", comment: "Manage subscription"))
+                        }
+                    }
+                } else {
+                    Button {
+                        showPaywall = true
+                    } label: {
+                        HStack {
+                            Image(systemName: "crown.fill")
+                                .foregroundColor(.orange)
+                            Text(NSLocalizedString("settings.gopremium", comment: "Go Premium"))
+                        }
+                    }
+                }
+
+                Button {
+                    Task { await storeManager.restorePurchases() }
+                } label: {
+                    HStack {
+                        Image(systemName: "arrow.clockwise")
+                            .foregroundColor(.blue)
+                        Text(NSLocalizedString("settings.restore.purchases", comment: "Restore purchases"))
+                    }
+                }
+                #if DEBUG
+                Toggle(isOn: Binding(
+                    get: { storeManager.isPremium },
+                    set: { storeManager.setDebugPremium($0) }
+                )) {
+                    HStack {
+                        Image(systemName: "hammer.fill")
+                            .foregroundColor(.orange)
+                        VStack(alignment: .leading) {
+                            Text("Premium'u simüle et")
+                            Text("Yalnızca debug — satın alma yapmadan test")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                }
+                #endif
+            } header: {
+                Text(NSLocalizedString("settings.subscription", comment: "Subscription"))
+            }
+
             // Accounts Section
             Section {
                 NavigationLink {
@@ -320,6 +389,9 @@ struct SettingsView: View {
         }
         .navigationTitle(NSLocalizedString("settings.title", comment: "Settings"))
         .navigationBarTitleDisplayMode(.large)
+        .sheet(isPresented: $showPaywall) {
+            PaywallView()
+        }
         .sheet(isPresented: $showAISuggestions) {
             AISuggestionsView()
                 .environmentObject(transactionsViewModel)

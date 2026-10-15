@@ -59,12 +59,16 @@ object LiquidGlassThemeTokens {
     val barBottomOffset: Dp = 12.dp // Floating offset from screen bottom
     
     val pillCornerRadius: Dp = 28.dp // Daha yuvarlak
-    val pillPaddingHorizontal: Dp = 10.dp
+    val pillPaddingHorizontal: Dp = 6.dp
     val pillPaddingVertical: Dp = 6.dp
     
-    val iconSize: Dp = 26.dp // Daha büyük icon
-    val iconLabelSpacing: Dp = 0.1.dp // Çok az boşluk (yarısı)
-    val labelFontSize = 8 // sp - Küçültüldü ki sığsın
+    val iconSize: Dp = 24.dp
+    val iconLabelSpacing: Dp = 3.dp
+    // 8sp okunabilirlik sınırının altındaydı. Material navigasyon etiketleri 12sp;
+    // 5 sekme ve en uzun etiket ("Transactions") 393dp genişlikte sığsın diye
+    // 10sp'de dengelendi. Taşan etiket kırpılmak yerine "..." ile kısalır ve
+    // TalkBack tam başlığı okur.
+    val labelFontSize = 10 // sp
     
     // Shadow & Blur
     val shadowElevation: Dp = 8.dp

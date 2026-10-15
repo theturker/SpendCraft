@@ -27,6 +27,7 @@ val MIGRATION_4_TO_5 = object : Migration(4, 5) {
                 frequency TEXT NOT NULL,
                 interval INTEGER NOT NULL DEFAULT 1,
                 nextRunEpoch INTEGER NOT NULL,
+                lastRunEpoch INTEGER,
                 endEpoch INTEGER,
                 isActive INTEGER NOT NULL DEFAULT 1
             )

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Paratik</string>
+    <string name="app_name">Harcama Takip</string>
     
     <!-- Splash Screen -->
     <string name="welcome_title">SpendCraft\'a Hoş Geldiniz</string>
@@ -504,4 +504,53 @@
     <string name="color_cyan">Cyan</string>
     <string name="color_mint">Mint</string>
     <string name="color_teal">Teal</string>
+
+    <!-- Paywall / abonelik -->
+    <string name="paywall_title">Premium</string>
+    <string name="paywall_headline">Reklamsız, sınırsız SpendCraft</string>
+    <string name="paywall_subtitle">Aboneliğinle reklamları kaldır ve tüm premium özelliklerin kilidini aç.</string>
+    <string name="paywall_benefit_no_ads">Reklam yok</string>
+    <string name="paywall_benefit_unlimited_budgets">Sınırsız bütçe</string>
+    <string name="paywall_benefit_ai">Sınırsız AI önerisi</string>
+    <string name="paywall_benefit_recurring">Tekrarlayan işlemler</string>
+    <string name="paywall_benefit_sharing">Hesap paylaşımı</string>
+    <string name="paywall_offers_unavailable">Abonelik seçenekleri şu anda yüklenemedi. İnternet bağlantını kontrol edip tekrar dene.</string>
+    <string name="paywall_retry">Tekrar dene</string>
+    <string name="paywall_cta">Aboneliği başlat</string>
+    <string name="paywall_cta_with_trial">%1$d gün ücretsiz dene</string>
+    <string name="paywall_restore">Satın alımları geri yükle</string>
+    <string name="paywall_terms">Abonelik, iptal edilmediği sürece her dönem sonunda otomatik yenilenir. Ödeme Google Play hesabından tahsil edilir. Aboneliğini istediğin zaman Google Play > Abonelikler bölümünden yönetebilir veya iptal edebilirsin.</string>
+    <string name="paywall_period_monthly">Aylık</string>
+    <string name="paywall_period_yearly">Yıllık</string>
+    <string name="paywall_free_trial">İlk %1$d gün ücretsiz</string>
+    <string name="paywall_msg_activated">Premium etkinleştirildi. Teşekkürler!</string>
+    <string name="paywall_msg_restored">Aboneliğin geri yüklendi.</string>
+    <string name="paywall_msg_nothing_to_restore">Bu Google hesabında aktif abonelik bulunamadı.</string>
+    <string name="paywall_msg_pending">Ödemen onay bekliyor. Onaylandığında premium otomatik açılacak.</string>
+    <string name="paywall_msg_unavailable">Google Play satın alma servisine ulaşılamadı.</string>
+    <string name="paywall_msg_error">Satın alma tamamlanamadı. Lütfen tekrar dene.</string>
+    <string name="settings_premium_section">Abonelik</string>
+    <string name="settings_go_premium">Premium\'a geç</string>
+    <string name="settings_premium_active">Premium aktif</string>
+    <string name="settings_premium_canceled">Premium aktif — dönem sonunda yenilenmeyecek</string>
+    <string name="settings_manage_subscription">Aboneliği yönet</string>
+    <string name="settings_restore_purchases">Satın alımları geri yükle</string>
+
+    <!-- Varsayilan dilde eksikti; lintVitalRelease ExtraTranslation hatasi veriyordu -->
+    <string name="widget_description">Finansal özetinize hızlı erişim ve işlem ekleme</string>
+    <string name="import_export">İçe/Dışa Aktar</string>
+    <string name="import_export_description">CSV dosyalarından işlemleri içe aktarın veya verilerinizi dışa aktarın</string>
+    <string name="import_transactions">İşlemleri İçe Aktar</string>
+    <string name="import_description">CSV dosyasından işlemleri içe aktarın</string>
+    <string name="select_csv_file">CSV Dosyası Seç</string>
+    <string name="export_transactions">İşlemleri Dışa Aktar</string>
+    <string name="export_description">Tüm işlemlerinizi CSV dosyasına dışa aktarın</string>
+    <string name="export_to_csv">CSV\'ye Dışa Aktar</string>
+    <string name="csv_format">CSV Formatı</string>
+    <string name="csv_format_description">CSV dosyanız aşağıdaki formatta olmalıdır:</string>
+    <string name="select_file">Dosya Seç</string>
+    <string name="export">Dışa Aktar</string>
+    <string name="import_dialog_text">İşlemleri içe aktarmak için bir CSV dosyası seçin</string>
+    <string name="export_dialog_text">Dışa aktarılan işlemlerinizi kaydetmek için bir konum seçin</string>
+    <string name="ai_shortcut_label">AI önerileri</string>
 </resources>

@@ -20,7 +20,9 @@
 		<string>tr</string>
 	</array>
 	<key>CFBundleName</key>
-	<string>Masraf Takip 2026: Gelir Gider</string>
+	<string>Harcama Takip</string>
+	<key>CFBundleDisplayName</key>
+	<string>Harcama Takip</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

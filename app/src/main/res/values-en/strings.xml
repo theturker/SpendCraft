@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Paratik</string>
+    <string name="app_name">Expense Tracker</string>
     
     <!-- Splash Screen -->
     <string name="welcome_title">Welcome to SpendCraft</string>
@@ -482,4 +482,36 @@
     <string name="color_cyan">Cyan</string>
     <string name="color_mint">Mint</string>
     <string name="color_teal">Teal</string>
+
+    <!-- Paywall / abonelik -->
+    <string name="paywall_title">Premium</string>
+    <string name="paywall_headline">SpendCraft, ad-free and unlimited</string>
+    <string name="paywall_subtitle">Subscribe to remove ads and unlock every premium feature.</string>
+    <string name="paywall_benefit_no_ads">No ads</string>
+    <string name="paywall_benefit_unlimited_budgets">Unlimited budgets</string>
+    <string name="paywall_benefit_ai">Unlimited AI suggestions</string>
+    <string name="paywall_benefit_recurring">Recurring transactions</string>
+    <string name="paywall_benefit_sharing">Account sharing</string>
+    <string name="paywall_offers_unavailable">Subscription options couldn\'t be loaded. Check your connection and try again.</string>
+    <string name="paywall_retry">Try again</string>
+    <string name="paywall_cta">Start subscription</string>
+    <string name="paywall_cta_with_trial">Start %1$d-day free trial</string>
+    <string name="paywall_restore">Restore purchases</string>
+    <string name="paywall_terms">Your subscription renews automatically at the end of each period unless cancelled. Payment is charged to your Google Play account. You can manage or cancel anytime in Google Play > Subscriptions.</string>
+    <string name="paywall_period_monthly">Monthly</string>
+    <string name="paywall_period_yearly">Yearly</string>
+    <string name="paywall_free_trial">First %1$d days free</string>
+    <string name="paywall_msg_activated">Premium activated. Thank you!</string>
+    <string name="paywall_msg_restored">Your subscription has been restored.</string>
+    <string name="paywall_msg_nothing_to_restore">No active subscription found for this Google account.</string>
+    <string name="paywall_msg_pending">Your payment is pending. Premium will unlock once it clears.</string>
+    <string name="paywall_msg_unavailable">Couldn\'t reach Google Play billing.</string>
+    <string name="paywall_msg_error">The purchase couldn\'t be completed. Please try again.</string>
+    <string name="settings_premium_section">Subscription</string>
+    <string name="settings_go_premium">Go Premium</string>
+    <string name="settings_premium_active">Premium active</string>
+    <string name="settings_premium_canceled">Premium active \u2014 will not renew</string>
+    <string name="settings_manage_subscription">Manage subscription</string>
+    <string name="settings_restore_purchases">Restore purchases</string>
+    <string name="ai_shortcut_label">AI suggestions</string>
 </resources>

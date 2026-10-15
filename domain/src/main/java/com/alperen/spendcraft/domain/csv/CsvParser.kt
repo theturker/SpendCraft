@@ -39,7 +39,12 @@ class CsvParser @Inject constructor() {
         val description = data["description"] ?: data["Description"] ?: data["note"] ?: data["Note"] ?: ""
         val category = data["category"] ?: data["Category"] ?: "Diğer"
         val date = parseDate(data["date"] ?: data["Date"] ?: return null)
-        val isIncome = parseBoolean(data["isIncome"] ?: data["is_income"] ?: data["type"] ?: "false")
+        // Not: "Type" (bas harfi buyuk) daha once kontrol edilmiyordu; disari
+        // aktardigimiz CSV'nin basligi tam olarak "Type" oldugu icin geri
+        // aktarilan tum gelirler gider olarak isaretleniyordu.
+        val isIncome = parseBoolean(
+            data["isIncome"] ?: data["is_income"] ?: data["type"] ?: data["Type"] ?: "false"
+        )
 
         return CsvTransaction(
             amount = amount,

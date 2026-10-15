@@ -25,6 +25,7 @@ dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:ai"))
     implementation(project(":core:premium"))
+    implementation(project(":core:analytics"))
     implementation(project(":domain"))
     implementation(project(":data:db"))
 

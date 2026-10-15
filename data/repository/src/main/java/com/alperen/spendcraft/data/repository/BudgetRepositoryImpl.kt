@@ -2,6 +2,7 @@ package com.alperen.spendcraft.data.repository
 
 import android.os.Build
 import androidx.annotation.RequiresApi
+import com.alperen.spendcraft.core.analytics.SpendCraftAnalytics
 import com.alperen.spendcraft.core.model.Budget
 import com.alperen.spendcraft.data.db.dao.BudgetAlertDao
 import com.alperen.spendcraft.data.db.dao.BudgetDao
@@ -22,7 +23,8 @@ class BudgetRepositoryImpl @Inject constructor(
     private val budgetDao: BudgetDao,
     private val budgetAlertDao: BudgetAlertDao,
     private val txDao: TxDao,
-    private val categoryDao: CategoryDao
+    private val categoryDao: CategoryDao,
+    private val analytics: SpendCraftAnalytics
 ) : BudgetRepository {
 
     override fun observeBudgets(): Flow<List<Budget>> {
@@ -42,6 +44,7 @@ class BudgetRepositoryImpl @Inject constructor(
             monthlyLimitMinor = budget.monthlyLimitMinor
         )
         budgetDao.upsert(entity)
+        analytics.logBudgetCreated()
     }
 
     override suspend fun deleteBudget(categoryId: String) {

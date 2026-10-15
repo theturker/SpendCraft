@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#FFF3D4</color>
-    <!-- açık arka plan -->
+    <color name="ic_launcher_background">#0D6DB8</color>
 </resources>
-
 
 
 

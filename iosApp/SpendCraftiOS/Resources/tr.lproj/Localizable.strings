@@ -79,7 +79,7 @@
 "day.sat" = "Cmt";
 
 /* Onboarding */
-"onboarding.welcome.title" = "Masraf Takip 2026: Gelir Gider'e Hoş Geldiniz";
+"onboarding.welcome.title" = "Harcama Takip'e Hoş Geldiniz";
 "onboarding.welcome.description" = "Kişisel finans yönetiminizi kolaylaştıran akıllı asistanınız. Harcamalarınızı takip edin, bütçe oluşturun ve finansal hedeflerinize ulaşın.";
 "onboarding.smart.categorization.title" = "Akıllı Kategorilendirme";
 "onboarding.smart.categorization.description" = "İşlemlerinizi otomatik olarak kategorilere ayırın. Harcama alışkanlıklarınızı analiz edin ve nerede tasarruf edebileceğinizi keşfedin.";
@@ -695,9 +695,14 @@
 "ai.next.suggestion.wait" = "Sonraki Öneri İçin Bekleme Süresi";
 "ai.suggestions.daily.limit" = "AI önerileri günde bir kez kullanılabilir. Bir sonraki öneriye erişmek için lütfen bekleyin.";
 "ai.suggestion.title" = "AI Önerisi";
+"ai.minimum.entries.title" = "Biraz daha veri gerekiyor";
+"ai.minimum.entries.message" = "AI önerilerini kullanabilmek için en az %d işlem girişi yapmanız gerekiyor. Daha doğru ve kişiselleştirilmiş sonuçlar için birkaç kayıt daha ekleyin.";
+"ai.minimum.entries.hint" = "AI önerileri için en az %d işlem gerekir. Şu anda %d işlem kaydınız var.";
+"ai.error.temporarily.unavailable" = "AI önerilerini şu anda oluşturamıyoruz. Lütfen daha sonra tekrar deneyin.";
+"ai.error.network" = "İnternet bağlantınızı kontrol edip tekrar deneyin.";
 
 /* Onboarding */
-"onboarding.app.name" = "Masraf Takip 2026: Gelir Gider";
+"onboarding.app.name" = "Harcama Takip";
 "onboarding.or" = "veya";
 
 /* Receipt/Invoice */
@@ -723,3 +728,43 @@
 "greeting.afternoon" = "İyi Günler";
 "greeting.evening" = "İyi Akşamlar";
 "greeting.night" = "Merhaba";
+
+/* Paywall / abonelik */
+"paywall.title" = "Premium";
+"paywall.headline" = "Reklamsız, sınırsız Harcama Takip";
+"paywall.subtitle" = "Aboneliğinle reklamları kaldır ve tüm premium özelliklerin kilidini aç.";
+"paywall.benefit.noads" = "Reklam yok";
+"paywall.benefit.budgets" = "Sınırsız bütçe";
+"paywall.benefit.ai" = "Sınırsız AI önerisi";
+"paywall.benefit.recurring" = "Tekrarlayan işlemler";
+"paywall.benefit.reports" = "Özel raporlar";
+"paywall.unavailable" = "Abonelik seçenekleri şu anda yüklenemedi. İnternet bağlantını kontrol edip tekrar dene.";
+"paywall.retry" = "Tekrar dene";
+"paywall.cta" = "Aboneliği başlat";
+"paywall.cta.trial" = "%d gün ücretsiz dene";
+"paywall.freetrial" = "İlk %d gün ücretsiz";
+"paywall.restore" = "Satın alımları geri yükle";
+"paywall.period.monthly" = "Aylık";
+"paywall.period.yearly" = "Yıllık";
+"paywall.terms" = "Abonelik, iptal edilmediği sürece her dönem sonunda otomatik yenilenir. Ödeme Apple Kimliğinden tahsil edilir. Aboneliğini istediğin zaman Ayarlar > Apple Kimliği > Abonelikler bölümünden yönetebilir veya iptal edebilirsin.";
+"paywall.msg.activated" = "Premium etkinleştirildi. Teşekkürler!";
+"paywall.msg.restored" = "Aboneliğin geri yüklendi.";
+"paywall.msg.nothing" = "Bu Apple Kimliğinde aktif abonelik bulunamadı.";
+"paywall.msg.pending" = "Ödemen onay bekliyor. Onaylandığında premium otomatik açılacak.";
+"paywall.msg.error" = "Satın alma tamamlanamadı. Lütfen tekrar dene.";
+"settings.subscription" = "Abonelik";
+"settings.gopremium" = "Premium'a geç";
+"settings.premium.active" = "Premium aktif";
+"settings.premium.canceled" = "Premium aktif — dönem sonunda yenilenmeyecek";
+"settings.manage.subscription" = "Aboneliği yönet";
+"settings.restore.purchases" = "Satın alımları geri yükle";
+"common.close" = "Kapat";
+"ai.shortcut.label" = "AI önerileri";
+
+/* AI gecmisi */
+"ai.history.title" = "Geçmiş öneriler";
+"ai.history.empty.title" = "Henüz öneri yok";
+"ai.history.empty.subtitle" = "Aldığın AI önerileri burada birikir ve istediğin zaman tekrar okuyabilirsin.";
+"ai.history.clear" = "Tümünü sil";
+"ai.history.clear.confirm" = "Tüm geçmiş silinsin mi?";
+"ai.history.item.fallback" = "AI önerisi";

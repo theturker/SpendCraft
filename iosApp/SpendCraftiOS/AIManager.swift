@@ -7,6 +7,16 @@
 
 import Foundation
 
+private struct GroqErrorEnvelope: Decodable {
+    let error: GroqErrorPayload?
+}
+
+private struct GroqErrorPayload: Decodable {
+    let message: String?
+    let type: String?
+    let code: String?
+}
+
 enum AdviceType: String, CaseIterable, Identifiable {
     case spendingAnalysis = "ai.expense.analysis"
     case budgetOptimization = "ai.budget.optimization"
@@ -39,7 +49,9 @@ class AIManager: ObservableObject {
     @Published var currentAdvice: String?
     @Published var errorMessage: String?
     
-    private let apiKey = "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" // Groq API key
+    /// Groq anahtarı Firebase Remote Config'ten gelir; koda gömülü değildir.
+    /// Konsolda `groq_api_key` boşsa nil döner ve istek hiç yapılmaz.
+    private var apiKey: String? { AIRemoteConfig.shared.groqApiKey }
     private let apiURL = "https://api.groq.com/openai/v1/chat/completions"
     
     // MARK: - User Profiling Data
@@ -118,11 +130,13 @@ class AIManager: ObservableObject {
             await MainActor.run {
                 currentAdvice = advice
                 isLoading = false
+                // Kullanici sonradan gecmisten tekrar okuyabilsin.
+                AIHistoryStore.shared.add(type: type, content: advice)
             }
         } catch {
             await MainActor.run {
-                let isEnglish = LanguageHelper.shared.getCurrentLanguage() == "en"
-                errorMessage = isEnglish ? "Could not generate AI advice: \(error.localizedDescription)" : "AI önerisi oluşturulamadı: \(error.localizedDescription)"
+                errorMessage = userFriendlyMessage(for: error)
+                currentAdvice = nil
                 isLoading = false
             }
         }
@@ -266,16 +280,26 @@ class AIManager: ObservableObject {
     
     private func callGroqAPI(prompt: String) async throws -> String {
         guard let url = URL(string: apiURL) else {
-            throw AIError.invalidURL
+            throw AIError.serviceTemporarilyUnavailable
         }
-        
+
+        // AI uzaktan kapatildiysa veya anahtar tanimli degilse bosuna istek atma.
+        guard AIRemoteConfig.shared.isAiEnabled else {
+            throw AIError.serviceTemporarilyUnavailable
+        }
+        guard let apiKey, !apiKey.isEmpty else {
+            print("⚠️ Groq anahtari yok. Firebase > Remote Config > groq_api_key dolu mu?")
+            throw AIError.serviceTemporarilyUnavailable
+        }
+
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         
-        let body: [String: Any] = [
-            "model": "llama-3.1-8b-instant",
+        let model = AIRemoteConfig.shared.aiModel
+        var body: [String: Any] = [
+            "model": model,
             "messages": [
                 [
                     "role": "user",
@@ -283,53 +307,100 @@ class AIManager: ObservableObject {
                 ]
             ],
             "temperature": 0.7,
-            "max_tokens": 500
+            // gpt-oss gibi muhakeme modellerinde düşünme token'ları da bu limite dahil;
+            // düşük tutulursa cevap boş döner.
+            "max_completion_tokens": 2000
         ]
+        if model.hasPrefix("openai/gpt-oss") {
+            body["reasoning_effort"] = "low"
+            body["include_reasoning"] = false
+        }
         
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response): (Data, URLResponse)
+        do {
+            (data, response) = try await URLSession.shared.data(for: request)
+        } catch is URLError {
+            throw AIError.networkUnavailable
+        } catch {
+            throw AIError.serviceTemporarilyUnavailable
+        }
         
         guard let httpResponse = response as? HTTPURLResponse else {
-            throw AIError.invalidResponse
+            throw AIError.serviceTemporarilyUnavailable
         }
         
         guard httpResponse.statusCode == 200 else {
-            throw AIError.apiError(code: httpResponse.statusCode)
+            print("⚠️ Groq isteği başarısız: HTTP \(httpResponse.statusCode) \(String(data: data.prefix(200), encoding: .utf8) ?? "")")
+            throw mapAPIError(statusCode: httpResponse.statusCode, data: data)
         }
         
         let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
         guard let choices = json?["choices"] as? [[String: Any]],
               let firstChoice = choices.first,
               let message = firstChoice["message"] as? [String: Any],
-              let content = message["content"] as? String else {
-            throw AIError.parseError
+              let content = message["content"] as? String,
+              !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            print("⚠️ Groq boş/beklenmeyen cevap döndü (model=\(model))")
+            throw AIError.serviceTemporarilyUnavailable
         }
         
-        return content
+        return content.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func mapAPIError(statusCode: Int, data: Data) -> AIError {
+        let payload = parseAPIErrorPayload(from: data)
+        let errorType = payload?.type?.lowercased() ?? ""
+        let errorCode = payload?.code?.lowercased() ?? ""
+        let errorMessage = payload?.message?.lowercased() ?? ""
+        let isQuotaIssue = errorType.contains("rate_limit") ||
+            errorType.contains("quota") ||
+            errorCode.contains("quota") ||
+            errorMessage.contains("quota") ||
+            errorMessage.contains("rate limit") ||
+            errorMessage.contains("insufficient_quota")
+
+        if statusCode == 401 || statusCode == 403 || statusCode == 429 || statusCode >= 500 || isQuotaIssue {
+            return .serviceTemporarilyUnavailable
+        }
+
+        return .serviceTemporarilyUnavailable
+    }
+
+    private func parseAPIErrorPayload(from data: Data) -> GroqErrorPayload? {
+        guard let envelope = try? JSONDecoder().decode(GroqErrorEnvelope.self, from: data) else {
+            return nil
+        }
+
+        return envelope.error
+    }
+
+    private func userFriendlyMessage(for error: Error) -> String {
+        if let aiError = error as? AIError {
+            return aiError.localizedDescription
+        }
+
+        if error is URLError {
+            return AIError.networkUnavailable.localizedDescription
+        }
+
+        return AIError.serviceTemporarilyUnavailable.localizedDescription
     }
 }
 
 // MARK: - AI Error
 
 enum AIError: LocalizedError {
-    case invalidURL
-    case invalidResponse
-    case apiError(code: Int)
-    case parseError
+    case serviceTemporarilyUnavailable
+    case networkUnavailable
     
     var errorDescription: String? {
-        let isEnglish = LanguageHelper.shared.getCurrentLanguage() == "en"
-        
         switch self {
-        case .invalidURL:
-            return isEnglish ? "Invalid API URL" : "Geçersiz API URL"
-        case .invalidResponse:
-            return isEnglish ? "Invalid response" : "Geçersiz yanıt"
-        case .apiError(let code):
-            return isEnglish ? "API error (Code: \(code))" : "API hatası (Kod: \(code))"
-        case .parseError:
-            return isEnglish ? "Response could not be parsed" : "Yanıt ayrıştırılamadı"
+        case .serviceTemporarilyUnavailable:
+            return NSLocalizedString("ai.error.temporarily.unavailable", comment: "AI temporarily unavailable")
+        case .networkUnavailable:
+            return NSLocalizedString("ai.error.network", comment: "AI network error")
         }
     }
 }

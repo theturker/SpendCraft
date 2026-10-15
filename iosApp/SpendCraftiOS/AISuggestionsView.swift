@@ -18,10 +18,18 @@ struct AISuggestionsView: View {
     @AppStorage("lastAISuggestionTime") private var lastSuggestionTime: Double = 0
     @State private var remainingTime: TimeInterval = 0
     @State private var timer: Timer?
+    @State private var showMinimumDataPopup = false
+    @State private var showHistory = false
+    
+    private let minimumTransactionCount = 5
     
     private var canUseAI: Bool {
         let elapsed = Date().timeIntervalSince1970 - lastSuggestionTime
         return elapsed >= 86400 // 24 saat
+    }
+
+    private var hasMinimumData: Bool {
+        transactionsViewModel.transactions.count >= minimumTransactionCount
     }
     
     var categoryBreakdown: [(category: String, amount: Double)] {
@@ -121,6 +129,30 @@ struct AISuggestionsView: View {
                                 }
                                 .padding(.horizontal)
                             }
+                        }
+                        
+                        if !hasMinimumData {
+                            HStack(spacing: 12) {
+                                Image(systemName: "sparkles")
+                                    .font(.title3)
+                                    .foregroundColor(.blue)
+                                
+                                Text(String(
+                                    format: NSLocalizedString("ai.minimum.entries.hint", comment: "Minimum AI entries hint"),
+                                    minimumTransactionCount,
+                                    transactionsViewModel.transactions.count
+                                ))
+                                .font(.subheadline)
+                                .foregroundColor(.primary)
+                                
+                                Spacer()
+                            }
+                            .padding()
+                            .background(
+                                RoundedRectangle(cornerRadius: 16)
+                                    .fill(Color.blue.opacity(0.08))
+                            )
+                            .padding(.horizontal)
                         }
                         
                         // Generate Button or Countdown
@@ -286,18 +318,45 @@ struct AISuggestionsView: View {
                             .foregroundColor(.secondary)
                     }
                 }
+                // Gecmis AI onerileri
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button {
+                        showHistory = true
+                    } label: {
+                        Image(systemName: "clock.arrow.circlepath")
+                    }
+                    .accessibilityLabel(NSLocalizedString("ai.history.title", comment: "AI history"))
+                }
+            }
+            .sheet(isPresented: $showHistory) {
+                AIHistoryView()
             }
             .onAppear {
                 updateRemainingTime()
                 startTimer()
                 
                 // Ekran geçişinin tamamen bitmesini bekle (daha uzun süre)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) {
-                    showInterstitialAd()
+                if hasMinimumData {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) {
+                        showInterstitialAd()
+                    }
                 }
             }
             .onDisappear {
                 stopTimer()
+            }
+            
+            if showMinimumDataPopup {
+                MinimumDataRequirementPopup(
+                    minimumTransactionCount: minimumTransactionCount,
+                    currentTransactionCount: transactionsViewModel.transactions.count,
+                    onDismiss: {
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                            showMinimumDataPopup = false
+                        }
+                    }
+                )
+                .transition(.opacity.combined(with: .scale))
             }
         }
     }
@@ -358,6 +417,13 @@ struct AISuggestionsView: View {
     
     private func generateAdvice() {
         guard let type = selectedType, canUseAI else { return }
+        
+        guard hasMinimumData else {
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                showMinimumDataPopup = true
+            }
+            return
+        }
         
         // Son kullanım zamanını kaydet
         lastSuggestionTime = Date().timeIntervalSince1970
@@ -421,6 +487,90 @@ struct AISuggestionsView: View {
     }
 }
 
+private struct MinimumDataRequirementPopup: View {
+    let minimumTransactionCount: Int
+    let currentTransactionCount: Int
+    let onDismiss: () -> Void
+    
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.35)
+                .ignoresSafeArea()
+                .onTapGesture(perform: onDismiss)
+            
+            VStack(spacing: 16) {
+                ZStack {
+                    Circle()
+                        .fill(
+                            LinearGradient(
+                                colors: [Color.blue.opacity(0.18), Color.purple.opacity(0.18)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .frame(width: 72, height: 72)
+                    
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 28, weight: .semibold))
+                        .foregroundStyle(
+                            LinearGradient(
+                                colors: [.blue, .purple],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                }
+                
+                Text(NSLocalizedString("ai.minimum.entries.title", comment: "Minimum AI entries title"))
+                    .font(.title3)
+                    .fontWeight(.bold)
+                    .multilineTextAlignment(.center)
+                
+                Text(String(
+                    format: NSLocalizedString("ai.minimum.entries.message", comment: "Minimum AI entries message"),
+                    minimumTransactionCount
+                ))
+                .font(.body)
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
+                
+                Text(String(
+                    format: NSLocalizedString("ai.minimum.entries.hint", comment: "Minimum AI entries hint"),
+                    minimumTransactionCount,
+                    currentTransactionCount
+                ))
+                .font(.footnote)
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
+                
+                Button(action: onDismiss) {
+                    Text(NSLocalizedString("common.ok", comment: "OK"))
+                        .fontWeight(.semibold)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(
+                            LinearGradient(
+                                colors: [.blue, .purple],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .foregroundColor(.white)
+                        .cornerRadius(14)
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: 340)
+            .background(
+                RoundedRectangle(cornerRadius: 24)
+                    .fill(Color(.systemBackground))
+                    .shadow(color: .black.opacity(0.15), radius: 18, y: 10)
+            )
+            .padding(.horizontal, 24)
+        }
+    }
+}
+
 // MARK: - Financial Stat Card
 
 struct FinancialStatCard: View {
@@ -456,4 +606,3 @@ struct FinancialStatCard: View {
     AISuggestionsView()
         .environmentObject(TransactionsViewModel())
 }
-

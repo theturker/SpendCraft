@@ -19,14 +19,22 @@ import androidx.compose.ui.unit.dp
  * - PremiumGate composable
  * - PremiumOnly annotation (dokümantatif)
  */
+/**
+ * Premium durumuna göre iki içerikten birini gösterir.
+ *
+ * (Önceki hali `isPremium` parametresini yok sayıp her zaman [premiumContent]
+ * gösteriyordu; yani hiçbir premium kapısı gerçekte kapalı değildi.)
+ *
+ * Not: bir özellik ücretsiz planda *kısıtlı* olarak sunuluyorsa (ör. 3 bütçeye
+ * kadar), buraya `isPremium` değil o kuralın sonucu geçilmeli.
+ */
 @Composable
 fun PremiumGate(
     isPremium: Boolean,
     premiumContent: @Composable () -> Unit,
     freeContent: @Composable () -> Unit
 ) {
-    // Premium yapısı kaldırıldı: her zaman premium içeriği göster
-    premiumContent()
+    if (isPremium) premiumContent() else freeContent()
 }
 
 /**

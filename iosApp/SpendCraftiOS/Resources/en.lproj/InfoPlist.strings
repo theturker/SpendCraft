@@ -1,0 +1,5 @@
+/* Bundle display name */
+"CFBundleDisplayName" = "Expense Tracker";
+
+/* Bundle name */
+"CFBundleName" = "Expense Tracker";

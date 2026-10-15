@@ -2,6 +2,7 @@ package com.alperen.spendcraft.data.repository
 
 import com.alperen.spendcraft.core.model.Account
 import com.alperen.spendcraft.core.model.Category
+import com.alperen.spendcraft.core.analytics.SpendCraftAnalytics
 import com.alperen.spendcraft.core.model.Transaction
 import com.alperen.spendcraft.data.db.dao.AccountDao
 import com.alperen.spendcraft.data.db.dao.CategoryDao
@@ -13,7 +14,8 @@ import kotlinx.coroutines.flow.map
 class TransactionsRepositoryImpl(
     private val txDao: TxDao,
     private val categoryDao: CategoryDao,
-    private val accountDao: AccountDao
+    private val accountDao: AccountDao,
+    private val analytics: SpendCraftAnalytics
 ) : TransactionsRepository {
 
     override fun observeTransactions(): Flow<List<Transaction>> =
@@ -33,6 +35,8 @@ class TransactionsRepositoryImpl(
         val id: Long = transaction.id ?: 0L
         if (id == 0L) {
             txDao.insert(entity)
+            // Tum islem ekleme yollari buradan gectigi icin huni olayi burada.
+            analytics.logTransactionAdded(isIncome = entity.isIncome)
         } else {
             txDao.update(entity.copy(id = id))
         }

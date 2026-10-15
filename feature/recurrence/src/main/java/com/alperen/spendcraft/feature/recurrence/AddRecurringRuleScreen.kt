@@ -104,7 +104,13 @@ fun AddRecurringRuleScreen(
                             com.alperen.spendcraft.core.ui.CurrencyTextField(
                                 value = amount,
                                 onValueChange = { amount = it },
-                                placeholder = { Text("0.00") },
+                                placeholder = {
+                                Text(
+                                    "0,00",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            },
                                 modifier = Modifier.weight(1f)
                             )
                             

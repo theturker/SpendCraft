@@ -28,6 +28,8 @@ struct DashboardView: View {
     @State private var isAnalyzing = false
     @State private var showReceiptSourceSelection = false
     @State private var showCameraPermissionAlert = false
+    @State private var showAISuggestions = false
+    @State private var aiShortcutExpanded = true
     @State private var pendingReceiptAnalysis = false // Analiz tamamlandı ama sheet henüz açılmadı
     
     enum TransactionType: Identifiable {
@@ -59,7 +61,7 @@ struct DashboardView: View {
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                     
-                    Text(formatCurrency(transactionsViewModel.currentBalance))
+                    Text(formattedBalance(transactionsViewModel.currentBalance))
                         .font(.system(size: 42, weight: .bold))
                         .foregroundColor(transactionsViewModel.currentBalance >= 0 ? .green : .red)
                 }
@@ -307,6 +309,41 @@ struct DashboardView: View {
         AdaptiveBannerAdView()
             .background(Color(uiColor: .systemBackground))
             .shadow(color: .black.opacity(0.1), radius: 4, y: -2)
+        }
+        // Ana sayfanin sag alt kosesindeki AI onerileri kisayolu.
+        // Diger uygulamalardaki yuvarlak destek dugmesi gibi: kucuk, sabit,
+        // icerigin uzerinde. Ilk acilista ne oldugunu anlatan kisa bir etiketle
+        // gorunur, birkac saniye sonra yalnizca ikon kalir.
+        .overlay(alignment: .bottomTrailing) {
+            Button {
+                showAISuggestions = true
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 18, weight: .semibold))
+                    if aiShortcutExpanded {
+                        Text(NSLocalizedString("ai.shortcut.label", comment: "AI suggestions"))
+                            .font(.subheadline.weight(.medium))
+                            .lineLimit(1)
+                    }
+                }
+                .foregroundColor(.white)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .background(Capsule().fill(Color.accentColor))
+                .shadow(color: .black.opacity(0.2), radius: 6, y: 2)
+            }
+            .padding(.trailing, 16)
+            .padding(.bottom, 16)
+            .accessibilityLabel(NSLocalizedString("ai.shortcut.label", comment: "AI suggestions"))
+            .animation(.easeInOut(duration: 0.25), value: aiShortcutExpanded)
+            .task {
+                try? await Task.sleep(nanoseconds: 4_000_000_000)
+                aiShortcutExpanded = false
+            }
+        }
+        .sheet(isPresented: $showAISuggestions) {
+            AISuggestionsView()
         }
         .navigationTitle(timeBasedGreeting)
         .navigationBarTitleDisplayMode(.large)
@@ -561,6 +598,11 @@ struct DashboardView: View {
         transactionsViewModel.objectWillChange.send()
         
         print("✅ Dashboard: All data reloaded")
+    }
+
+    private func formattedBalance(_ amount: Double) -> String {
+        let formattedAmount = formatCurrency(abs(amount))
+        return amount < 0 ? "-\(formattedAmount)" : formattedAmount
     }
     
     private func checkCameraPermission(completion: @escaping (Bool) -> Void) {

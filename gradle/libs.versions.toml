@@ -35,6 +35,7 @@ espresso = "3.6.1"
 inAppReview = "2.0.1"
 coroutines = "1.8.1"
 admob = "23.6.0"
+playBilling = "8.0.0"
 uiGraphics = "1.9.2"
 
 # KMP
@@ -49,6 +50,7 @@ composeMultiplatform = "1.7.1"
 androidx-core-ktx = { module = "androidx.core:core-ktx", version = "1.15.0" }
 androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version = "2.9.4" }
 androidx-lifecycle-viewmodel-ktx = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx", version = "2.9.4" }
+androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version = "2.9.4" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-compose-ui = { module = "androidx.compose.ui:ui", version = "1.9.2" }
 androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling", version = "1.9.2" }
@@ -80,6 +82,7 @@ coil = { module = "io.coil-kt:coil-compose", version.ref = "coil" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
 firebase-analytics-ktx = { module = "com.google.firebase:firebase-analytics-ktx" }
 firebase-crashlytics-ktx = { module = "com.google.firebase:firebase-crashlytics-ktx" }
+firebase-config-ktx = { module = "com.google.firebase:firebase-config-ktx" }
 
 protobuf-javalite = { module = "com.google.protobuf:protobuf-javalite", version.ref = "protobuf" }
 
@@ -94,6 +97,7 @@ androidx-material-icons-extended = { module = "androidx.compose.material:materia
 
 # AdMob
 play-services-ads = { module = "com.google.android.gms:play-services-ads", version.ref = "admob" }
+play-billing-ktx = { module = "com.android.billingclient:billing-ktx", version.ref = "playBilling" }
 androidx-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics", version.ref = "uiGraphics" }
 
 # KMP Libraries

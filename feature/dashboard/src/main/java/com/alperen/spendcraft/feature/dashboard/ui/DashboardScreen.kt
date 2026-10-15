@@ -1,5 +1,6 @@
 package com.alperen.spendcraft.feature.dashboard.ui
 
+import com.alperen.spendcraft.core.ui.CollapsingLargeTitle
 import android.Manifest
 import android.app.DatePickerDialog
 import android.content.Context
@@ -272,17 +273,10 @@ fun DashboardScreen(
     }
     
     // Scroll behavior ekleyerek iOS gibi collapsible davranış
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
         rememberTopAppBarState()
     )
     
-    // Scroll oranına göre text boyutunu - daha çok küçülsün
-    val collapsedFraction = scrollBehavior.state.collapsedFraction
-    val titleFontSize = androidx.compose.ui.unit.lerp(
-        start = 34.sp, // Daha büyük başlangıç
-        stop = 17.sp,  // iOS gibi çok küçülsün
-        fraction = collapsedFraction
-    )
     
     // iOS VStack pattern: Sadece scroll content, banner MainTabNavigation'da
     Scaffold(
@@ -328,29 +322,11 @@ fun DashboardScreen(
                 )
                 
                 // Başlığı ekranın TAM ORTASINA koy
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(if (collapsedFraction > 0.5f) 64.dp else 152.dp)
-                        .align(Alignment.BottomCenter),
-                    contentAlignment = if (collapsedFraction > 0.5f) {
-                        Alignment.Center
-                    } else {
-                        Alignment.BottomStart
-                    }
-                ) {
-                    Text(
-                        text = context.getString(com.alperen.spendcraft.feature.dashboard.R.string.dashboard_home),
-                        fontSize = titleFontSize,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        modifier = if (collapsedFraction > 0.5f) {
-                            Modifier
-                        } else {
-                            Modifier.padding(start = 16.dp, bottom = 8.dp)
-                        }
-                    )
-                }
+                CollapsingLargeTitle(
+                    title = androidx.compose.ui.platform.LocalContext.current.getString(com.alperen.spendcraft.feature.dashboard.R.string.dashboard_home),
+                    collapsedFraction = { scrollBehavior.state.collapsedFraction },
+                    modifier = Modifier.matchParentSize()
+                )
             }
         }
     ) { paddingValues ->
@@ -687,6 +663,10 @@ private fun BalanceCard(
     val context = LocalContext.current
     val extendedColors = MaterialTheme.extendedColors
     val balanceColor = if (balance >= 0) extendedColors.income else extendedColors.expense
+    val balanceText = buildString {
+        if (balance < 0) append("-")
+        append(CurrencyFormatter.format(context, kotlin.math.abs(balance * 100).toLong()))
+    }
     
     Box(
         modifier = modifier
@@ -714,7 +694,7 @@ private fun BalanceCard(
             )
             
             Text(
-                text = CurrencyFormatter.format(context, (balance * 100).toLong()),
+                text = balanceText,
                 style = MaterialTheme.typography.displayLarge.copy(
                     fontSize = 42.sp,
                     fontWeight = FontWeight.Bold
@@ -968,7 +948,7 @@ private fun IncomeExpenseSummary(
         // Expense Card
         SummaryCard(
             title = context.getString(com.alperen.spendcraft.feature.dashboard.R.string.dashboard_expense),
-            amount = CurrencyFormatter.format(context, (totalExpense * 100).toLong()),
+            amount = CurrencyFormatter.format(context, -(totalExpense * 100).toLong()),
             icon = com.alperen.spendcraft.core.ui.R.drawable.ic_arrow_up_circle_fill,
             backgroundColor = extendedColors.expense.copy(alpha = 0.1f),
             iconColor = extendedColors.expense,
@@ -1011,13 +991,37 @@ private fun SummaryCard(
                 )
             }
             
-            Text(
-                text = amount,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold
-            )
+            // Buyuk tutarlar yarim genislikteki karta sigmiyordu; sarmak yerine
+            // tek satirda kalip gerektiginde kuculuyor.
+            AutoShrinkAmountText(amount = amount)
         }
     }
+}
+
+/**
+ * Tutari tek satirda tutar, sigmazsa punto kucultur.
+ *
+ * Compose'un `autoSize` API'si bu modulun bagimlilik surumunde yok; bunun yerine
+ * `onTextLayout` ile tasma olcup punto adim adim dusuruluyor.
+ */
+@Composable
+private fun AutoShrinkAmountText(amount: String) {
+    val baseSize = MaterialTheme.typography.titleLarge.fontSize
+    var fontSize by remember(amount) { mutableStateOf(baseSize) }
+
+    Text(
+        text = amount,
+        style = MaterialTheme.typography.titleLarge,
+        fontSize = fontSize,
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 1,
+        softWrap = false,
+        onTextLayout = { result ->
+            if (result.didOverflowWidth && fontSize > 12.sp) {
+                fontSize = (fontSize.value - 1f).sp
+            }
+        }
+    )
 }
 
 /**
@@ -1816,7 +1820,14 @@ private fun TransactionRow(
         
         // Amount
         Text(
-            text = CurrencyFormatter.format(context, transaction.amount.minorUnits),
+            text = CurrencyFormatter.format(
+                context,
+                if (transaction.type == TransactionType.EXPENSE) {
+                    -transaction.amount.minorUnits
+                } else {
+                    transaction.amount.minorUnits
+                }
+            ),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
             color = amountColor
@@ -1952,4 +1963,3 @@ private fun DashboardScreenPreview() {
         onUserProfiling = {}
     )
 }
-

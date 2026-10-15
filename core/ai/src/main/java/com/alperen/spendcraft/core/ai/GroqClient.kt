@@ -2,8 +2,11 @@ package com.alperen.spendcraft.core.ai
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
 import java.net.URL
+import java.net.UnknownHostException
 import org.json.JSONObject
 import org.json.JSONArray
 import javax.inject.Inject
@@ -16,24 +19,40 @@ data class GroqMessage(
 
 data class GroqRequest(
     val messages: List<GroqMessage>,
-    val model: String = "llama-3.1-8b-instant",
-    val max_tokens: Int = 1000,
+    val model: String,
+    // gpt-oss gibi muhakeme modellerinde düşünme token'ları da bu limite dahil;
+    // düşük tutulursa cevap boş döner.
+    val max_tokens: Int = 2000,
     val temperature: Double = 0.7
 )
 
+sealed class GroqApiException(message: String? = null, cause: Throwable? = null) : Exception(message, cause) {
+    class ServiceUnavailable(
+        val statusCode: Int? = null,
+        val responseBody: String? = null
+    ) : GroqApiException(responseBody)
+
+    class NetworkUnavailable(cause: Throwable) : GroqApiException(cause.message, cause)
+
+    class UnknownFailure(cause: Throwable) : GroqApiException(cause.message, cause)
+}
+
 @Singleton
-class GroqClient @Inject constructor() {
+class GroqClient @Inject constructor(
+    private val remoteConfig: AIRemoteConfig
+) {
     
     suspend fun generateAdvice(
         apiKey: String,
         messages: List<GroqMessage>
     ): Result<String> = withContext(Dispatchers.IO) {
+        var connection: HttpURLConnection? = null
         try {
-            val request = GroqRequest(messages = messages)
+            val request = GroqRequest(messages = messages, model = remoteConfig.aiModel)
             val jsonRequest = buildJsonRequest(request)
             
             val url = URL("https://api.groq.com/openai/v1/chat/completions")
-            val connection = url.openConnection() as HttpURLConnection
+            connection = url.openConnection() as HttpURLConnection
             
             connection.requestMethod = "POST"
             connection.setRequestProperty("Authorization", "Bearer $apiKey")
@@ -48,12 +67,35 @@ class GroqClient @Inject constructor() {
             if (responseCode == 200) {
                 val response = connection.inputStream.bufferedReader().readText()
                 val content = parseResponse(response)
-                Result.success(content)
+                if (content.isBlank()) {
+                    android.util.Log.w("GroqClient", "Groq boş cevap döndü (model=${request.model}): ${response.take(200)}")
+                    Result.failure(GroqApiException.ServiceUnavailable(statusCode = 200, responseBody = response))
+                } else {
+                    Result.success(content.trim())
+                }
             } else {
-                Result.failure(Exception("Groq API hatası: $responseCode"))
+                val errorBody = connection.errorStream?.bufferedReader()?.use { it.readText() }
+                // Kullaniciya gosterilen mesaj bilinctli olarak genel; ama gelistirici
+                // sebebi gorebilmeli. 401 (gecersiz anahtar) ile 503 (saglayici
+                // arizasi) arasindaki farki loglamadan ayirt etmek mumkun degildi.
+                android.util.Log.w(
+                    "GroqClient",
+                    "Groq isteği başarısız: HTTP $responseCode ${errorBody?.take(200).orEmpty()}"
+                )
+                Result.failure(mapHttpError(responseCode, errorBody))
             }
-        } catch (e: Exception) {
+        } catch (e: UnknownHostException) {
+            Result.failure(GroqApiException.NetworkUnavailable(e))
+        } catch (e: SocketTimeoutException) {
+            Result.failure(GroqApiException.NetworkUnavailable(e))
+        } catch (e: IOException) {
+            Result.failure(GroqApiException.NetworkUnavailable(e))
+        } catch (e: GroqApiException) {
             Result.failure(e)
+        } catch (e: Exception) {
+            Result.failure(GroqApiException.UnknownFailure(e))
+        } finally {
+            connection?.disconnect()
         }
     }
     
@@ -121,8 +163,13 @@ class GroqClient @Inject constructor() {
     private fun buildJsonRequest(request: GroqRequest): String {
         val json = JSONObject()
         json.put("model", request.model)
-        json.put("max_tokens", request.max_tokens)
+        json.put("max_completion_tokens", request.max_tokens)
         json.put("temperature", request.temperature)
+        if (request.model.startsWith("openai/gpt-oss")) {
+            // Varsayılan "medium" muhakeme önerileri gereksiz yavaşlatıyor.
+            json.put("reasoning_effort", "low")
+            json.put("include_reasoning", false)
+        }
         
         val messagesArray = JSONArray()
         request.messages.forEach { message ->
@@ -149,6 +196,28 @@ class GroqClient @Inject constructor() {
             }
         } catch (e: Exception) {
             ""
+        }
+    }
+
+    private fun mapHttpError(responseCode: Int, errorBody: String?): GroqApiException {
+        val normalizedBody = errorBody.orEmpty().lowercase()
+        val isQuotaIssue = normalizedBody.contains("quota") ||
+            normalizedBody.contains("rate limit") ||
+            normalizedBody.contains("rate_limit") ||
+            normalizedBody.contains("insufficient_quota")
+
+        return when {
+            responseCode == 401 || responseCode == 403 || responseCode == 429 || isQuotaIssue -> {
+                GroqApiException.ServiceUnavailable(statusCode = responseCode, responseBody = errorBody)
+            }
+
+            responseCode in 500..599 -> {
+                GroqApiException.ServiceUnavailable(statusCode = responseCode, responseBody = errorBody)
+            }
+
+            else -> {
+                GroqApiException.ServiceUnavailable(statusCode = responseCode, responseBody = errorBody)
+            }
         }
     }
     

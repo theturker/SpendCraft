@@ -24,10 +24,12 @@ android {
 
 dependencies {
     implementation(project(":core:common"))
-    implementation(project(":core:premium"))
-    
-    // Play Billing - Google Play requires 7.0.0+ (updated to 8.0.0)
-    implementation(libs.play.billing.ktx)
+    // PremiumOffer/BillingManager tuketicileri premium state'i de goruyor
+    api(project(":core:premium"))
+
+    // Play Billing - Google Play en az 7.0.0 istiyor.
+    // PremiumOffer public API'sinde ProductDetails gectigi icin `api`.
+    api(libs.play.billing.ktx)
     
     // DataStore
     implementation("androidx.datastore:datastore-preferences:1.1.1")

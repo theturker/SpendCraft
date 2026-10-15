@@ -4,6 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
@@ -24,6 +27,15 @@ import com.alperen.spendcraft.feature.sharing.SharingScreen
 import com.alperen.spendcraft.feature.notifications.NotificationsScreen
 import com.alperen.spendcraft.feature.onboarding.OnboardingScreen
 import com.alperen.spendcraft.feature.achievements.AchievementsScreen
+import com.alperen.spendcraft.feature.premium.PremiumViewModel
+import com.alperen.spendcraft.feature.premium.ui.PaywallScreen
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.alperen.spendcraft.core.ui.LocalIsPremium
 import kotlinx.coroutines.flow.map
 
 object Routes {
@@ -40,10 +52,9 @@ object Routes {
     const val BUDGET_MANAGEMENT = "budget_management"
     const val ALL_TRANSACTIONS = "all_transactions"
     const val AI_SUGGESTIONS = "ai_suggestions"
+    const val AI_HISTORY = "ai_history"
     // AI_SETTINGS removed - API key is hardcoded
-    // iOS'ta Paywall yok - kaldırıldı
-    // const val PAYWALL = PaywallNavigation.ROUTE_PAYWALL
-    // const val PREMIUM_DEBUG = "premium_debug"
+    const val PAYWALL = "paywall"
     const val ACCOUNTS = "accounts"
     const val RECURRING = "recurring"
     const val ADD_RECURRING_RULE = "add_recurring_rule"
@@ -66,9 +77,22 @@ fun AppNavHost(
     deepLinkUri: android.net.Uri? = null
 ) {
     val vm: TransactionsViewModel = hiltViewModel()
-    // iOS pattern: AdsManager.shared.isPremium (her zaman false)
     val context = LocalContext.current
-    val isPremium = com.alperen.spendcraft.core.ui.rememberIsPremium(context)
+
+    val premiumViewModel: PremiumViewModel = hiltViewModel()
+    val isPremium by premiumViewModel.isPremium.collectAsStateWithLifecycle()
+
+    // Abonelik durumunun tek dogruluk kaynagi Google Play. Uygulama her on plana
+    // geldiginde yeniden dogrula: abonelik iptal/iade edildiyse ya da baska bir
+    // cihazdan alindiysa erisim burada guncellenir.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) premiumViewModel.refresh()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     
     // Handle deep links
     LaunchedEffect(deepLinkUri) {
@@ -90,6 +114,11 @@ fun AppNavHost(
         }
     }
     
+    // Yeni kategori ekranı artık ayrı bir sayfa değil, bulunulan ekranın üstünde açılan
+    // bottom sheet. null = kapalı, true/false = gelir/gider tipiyle açık.
+    var addCategorySheetIsIncome by remember { mutableStateOf<Boolean?>(null) }
+
+    CompositionLocalProvider(LocalIsPremium provides isPremium) {
     NavHost(navController = navController, startDestination = Routes.MAIN_TABS) {
         // Main Tab Navigation (iOS-style 5 tabs)
         composable(Routes.MAIN_TABS) {
@@ -118,6 +147,7 @@ fun AppNavHost(
                 onNavigateToNotificationSettings = { navController.navigate(Routes.NOTIFICATION_SETTINGS) },  // iOS NotificationSettingsView
                 onNavigateToCurrencyPicker = { navController.navigate(Routes.CURRENCY_PICKER) },  // iOS CurrencyPickerView
                 onNavigateToLanguagePicker = { navController.navigate(Routes.LANGUAGE_PICKER) },  // Language Picker
+                onNavigateToPaywall = { navController.navigate(Routes.PAYWALL) },
                 isPremium = isPremium
             )
         }
@@ -160,7 +190,7 @@ fun AppNavHost(
                 onDismiss = { navController.popBackStack() },
                 onNavigateToAddCategory = { isIncome ->
                     // iOS: AddCategoryView(initialType: isIncome ? "income" : "expense")
-                    navController.navigate("add_category/${isIncome}")
+                    addCategorySheetIsIncome = isIncome
                 }
             )
         }
@@ -191,7 +221,7 @@ fun AppNavHost(
                 onDismiss = { navController.popBackStack() },
                 onNavigateToAddCategory = { isIncome ->
                     // iOS: AddCategoryView(initialType: isIncome ? "income" : "expense")
-                    navController.navigate("add_category/${isIncome}")
+                    addCategorySheetIsIncome = isIncome
                 }
             )
         }
@@ -222,7 +252,7 @@ fun AppNavHost(
                 onDismiss = { navController.popBackStack() },
                 onNavigateToAddCategory = { isIncome ->
                     // iOS: AddCategoryView(initialType: isIncome ? "income" : "expense")
-                    navController.navigate("add_category/${isIncome}")
+                    addCategorySheetIsIncome = isIncome
                 }
             )
         }
@@ -344,6 +374,9 @@ fun AppNavHost(
                 // (SettingsScreen içinde AdMobBanner zaten isPremium ile devre dışı bırakılıyor)
             )
         }
+        composable(Routes.PAYWALL) {
+            PaywallScreen(onBack = { navController.popBackStack() })
+        }
         composable(Routes.CATEGORY_MANAGEMENT) {
             CategoryManagementScreen(
                 categories = vm.categories.collectAsState().value,
@@ -370,9 +403,7 @@ fun AppNavHost(
                 onUpdateBudget = { budget -> budgetViewModel.updateBudget(budget) },
                 onDeleteBudget = { categoryId -> budgetViewModel.deleteBudget(categoryId) },
                 onBack = { navController.popBackStack() },
-                onNavigateToPaywall = { 
-                    // iOS'ta Paywall yok - boş bırakıldı
-                }
+                onNavigateToPaywall = { navController.navigate(Routes.PAYWALL) }
                 // onCalculateSpentAmounts artık gerekli değil - otomatik güncelleniyor (iOS pattern)
             )
         }
@@ -413,13 +444,20 @@ fun AppNavHost(
             
             AISuggestionsScreen(
                 aiRepository = aiViewModel.aiRepository,
+                transactionCount = transactions.size,
                 categoryBreakdown = categoryBreakdown,
                 totalExpense = totalExpense,
                 income = totalIncome,
                 expenses = totalExpense,
                 savings = savings,
                 isPremium = isPremium,
-                onUpgrade = { /* iOS'ta Paywall yok */ },
+                onUpgrade = { navController.navigate(Routes.PAYWALL) },
+                onNavigateToHistory = { navController.navigate(Routes.AI_HISTORY) },
+                onBack = { navController.popBackStack() }
+            )
+        }
+        composable(Routes.AI_HISTORY) {
+            com.alperen.spendcraft.feature.ai.AIHistoryScreen(
                 onBack = { navController.popBackStack() }
             )
         }
@@ -458,9 +496,7 @@ fun AppNavHost(
         }
         composable(Routes.RECURRING) {
             val recurringViewModel: com.alperen.spendcraft.feature.recurrence.RecurringViewModel = hiltViewModel()
-            // iOS'ta recurring premium özelliği değil - herkes kullanabilir
-            val isPremium = false
-            
+
             RecurringListScreen(
                 recurringTransactionsFlow = recurringViewModel.recurringTransactions,
                 onAddRule = { 
@@ -513,8 +549,6 @@ fun AppNavHost(
         composable("${Routes.EDIT_RECURRING_RULE}/{ruleId}") { backStackEntry ->
             val ruleId = backStackEntry.arguments?.getString("ruleId")?.toLongOrNull() ?: 0L
             val recurringViewModel: com.alperen.spendcraft.feature.recurrence.RecurringViewModel = hiltViewModel()
-            // iOS'ta recurring premium özelliği değil - herkes kullanabilir
-            val isPremium = false
             RecurringEditorScreen(
                 templateTransaction = null, // TODO: Get transaction from ViewModel
                 onSave = { /* TODO: Implement save functionality */ },
@@ -524,10 +558,6 @@ fun AppNavHost(
         }
         composable(Routes.SHARING) {
             val sharingViewModel: com.alperen.spendcraft.feature.sharing.SharingViewModel = hiltViewModel()
-            // iOS'ta sharing premium özelliği değil - herkes kullanabilir
-            val isPremium = false
-            
-            android.util.Log.d("AppNavHost", "Sharing - isPremium: $isPremium")
             
             SharingScreen(
                 membersFlow = kotlinx.coroutines.flow.flowOf(emptyList()),
@@ -535,9 +565,7 @@ fun AppNavHost(
                 onUpdateRole = { _, _ -> /* TODO: Implement */ },
                 onRemoveMember = { /* TODO: Implement */ },
                 isPremium = isPremium,
-                onUpgrade = { 
-                    // iOS'ta Paywall yok - boş bırakıldı
-                },
+                onUpgrade = { navController.navigate(Routes.PAYWALL) },
                 onBack = { navController.popBackStack() }
             )
         }
@@ -603,31 +631,20 @@ fun AppNavHost(
                 onBack = { navController.popBackStack() }
             )
         }
-        
-        // iOS AddCategoryView - AddTransactionView'dan açılır
-        composable("add_category/{isIncome}") { backStackEntry ->
-            val isIncomeStr = backStackEntry.arguments?.getString("isIncome") ?: "false"
-            val isIncome = isIncomeStr.toBoolean()
-            
-            android.util.Log.d("AddCategory", "🔵 Route parameter isIncome: $isIncomeStr → $isIncome")
-            
-            com.alperen.spendcraft.feature.category.AddCategoryScreen(
-                initialType = isIncome,
-                onSave = { name, icon, color, isIncomeType ->
-                    android.util.Log.d("AddCategory", "💾 Saving category: name=$name, isIncome=$isIncomeType")
-                    // iOS: transactionsViewModel.addCategory
-                    vm.addCategory(name, icon, color, isIncomeType)
-                    
-                    // iOS: onDismiss callback ile kategoriler otomatik reload ediliyor
-                    // AddTransactionView.swift:265-271
-                    navController.popBackStack()
-                },
-                onDismiss = { navController.popBackStack() }
-            )
-        }
     }
-}
 
+    addCategorySheetIsIncome?.let { isIncome ->
+        com.alperen.spendcraft.core.ui.AddCategorySheet(
+            initialIsIncome = isIncome,
+            onSave = { name, icon, color, isIncomeType ->
+                vm.addCategory(name, icon, color, isIncomeType)
+                addCategorySheetIsIncome = null
+            },
+            onDismiss = { addCategorySheetIsIncome = null }
+        )
+    }
+    } // CompositionLocalProvider
+}
 
 
 

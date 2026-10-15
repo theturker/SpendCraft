@@ -5,6 +5,7 @@ import com.alperen.spendcraft.core.model.TransactionType
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -38,7 +39,11 @@ class CsvExporter @Inject constructor() {
 
     private fun formatAmount(amountMinor: Long): String {
         val amount = amountMinor / 100.0
-        return String.format("%.2f", amount)
+        // Locale.US zorunlu: varsayilan yerel ayar Turkce oldugunda "%.2f"
+        // ondalik ayraci olarak virgul uretir ("25,50"). Virgul ayni zamanda CSV
+        // ayraci oldugu icin satir 5 yerine 6 alana bolunuyor ve iceri
+        // aktarmada tum satirlar sessizce atlaniyordu.
+        return String.format(Locale.US, "%.2f", amount)
     }
 
     private fun escapeCsvField(field: String): String {

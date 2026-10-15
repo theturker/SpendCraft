@@ -1,5 +1,6 @@
 package com.alperen.spendcraft.feature.achievements
 
+import com.alperen.spendcraft.core.ui.CollapsingLargeTitle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,6 +17,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -81,9 +83,7 @@ fun AchievementsScreen(
     }).collectAsState(initial = 0)
     
     // iOS scroll behavior
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState())
-    val collapsedFraction = scrollBehavior.state.collapsedFraction
-    val titleFontSize = lerp(start = 34.sp, stop = 17.sp, fraction = collapsedFraction)
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
 
     // Mock data - gerçek uygulamada repository'den gelecek
     val mockAchievements = listOf(
@@ -298,29 +298,11 @@ fun AchievementsScreen(
                     )
                 )
                 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(if (collapsedFraction > 0.5f) 64.dp else 152.dp)
-                        .align(Alignment.BottomCenter),
-                    contentAlignment = if (collapsedFraction > 0.5f) {
-                        Alignment.Center
-                    } else {
-                        Alignment.BottomStart
-                    }
-                ) {
-                    Text(
-                        text = context.getString(com.alperen.spendcraft.feature.achievements.R.string.achievements_title),
-                        fontSize = titleFontSize,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        modifier = if (collapsedFraction > 0.5f) {
-                            Modifier
-                        } else {
-                            Modifier.padding(start = 16.dp, bottom = 8.dp)
-                        }
-                    )
-                }
+                CollapsingLargeTitle(
+                    title = androidx.compose.ui.platform.LocalContext.current.getString(com.alperen.spendcraft.feature.achievements.R.string.achievements_title),
+                    collapsedFraction = { scrollBehavior.state.collapsedFraction },
+                    modifier = Modifier.matchParentSize()
+                )
             }
         }
     ) { paddingValues ->
@@ -353,7 +335,7 @@ fun AchievementsScreen(
                     
                     // Total points - iOS'taki .title, .bold
                     Text(
-                        text = "$totalPoints Puan",
+                        text = "$totalPoints ${stringResource(R.string.points)}",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -482,7 +464,7 @@ private fun AchievementCardLarge(
                     tint = IOSColors.Yellow
                 )
                 Text(
-                    text = "${achievement.reward ?: 0} Puan",
+                    text = "${achievement.reward ?: 0} ${stringResource(R.string.points)}",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Medium
                 )

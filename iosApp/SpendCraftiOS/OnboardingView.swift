@@ -475,7 +475,45 @@ struct RootView: View {
     @StateObject private var authViewModel = AuthViewModel()
     @StateObject private var biometricManager = BiometricManager.shared
     
+    #if DEBUG
+    /// QA / ekran görüntüsü kolaylığı: `-showPaywall` argümanıyla başlatıldığında
+    /// doğrudan paywall açılır, onboarding ve sekmelerde gezinmeye gerek kalmaz.
+    /// Yalnızca DEBUG derlemelerinde derlenir, yayına çıkmaz.
+    private var launchesIntoPaywall: Bool {
+        ProcessInfo.processInfo.arguments.contains("-showPaywall")
+    }
+
+    /// `-showAIHistory` ile geçmiş AI önerileri ekranı doğrudan açılır.
+    private var launchesIntoAIHistory: Bool {
+        ProcessInfo.processInfo.arguments.contains("-showAIHistory")
+    }
+    #endif
+
     var body: some View {
+        Group {
+            #if DEBUG
+            if launchesIntoPaywall {
+                PaywallView()
+            } else if launchesIntoAIHistory {
+                AIHistoryView()
+            } else {
+                mainFlow
+            }
+            #else
+            mainFlow
+            #endif
+        }
+        .onAppear {
+            // Uygulama açıldığında seçili dili ayarla
+            let currentLang = LanguageHelper.shared.getCurrentLanguage()
+            LanguageHelper.shared.setLanguage(currentLang)
+        }
+        .animation(.easeInOut(duration: 0.5), value: hasCompletedOnboarding)
+        .animation(.easeInOut(duration: 0.5), value: biometricAuthenticated)
+    }
+
+    @ViewBuilder
+    private var mainFlow: some View {
         Group {
             if !hasCompletedOnboarding {
                 OnboardingView()
@@ -496,13 +534,6 @@ struct RootView: View {
                 }
             }
         }
-        .onAppear {
-            // Uygulama açıldığında seçili dili ayarla
-            let currentLang = LanguageHelper.shared.getCurrentLanguage()
-            LanguageHelper.shared.setLanguage(currentLang)
-        }
-        .animation(.easeInOut(duration: 0.5), value: hasCompletedOnboarding)
-        .animation(.easeInOut(duration: 0.5), value: biometricAuthenticated)
     }
 }
 

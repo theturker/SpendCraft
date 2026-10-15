@@ -1,5 +1,6 @@
 package com.alperen.spendcraft.feature.notifications
 
+import com.alperen.spendcraft.core.ui.CollapsingLargeTitle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -43,9 +44,7 @@ fun NotificationsScreen(
     val displayNotifications = notifications
     
     // iOS scroll behavior
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState())
-    val collapsedFraction = scrollBehavior.state.collapsedFraction
-    val titleFontSize = lerp(start = 34.sp, stop = 17.sp, fraction = collapsedFraction)
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -82,29 +81,11 @@ fun NotificationsScreen(
                     )
                 )
                 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(if (collapsedFraction > 0.5f) 64.dp else 152.dp)
-                        .align(Alignment.BottomCenter),
-                    contentAlignment = if (collapsedFraction > 0.5f) {
-                        Alignment.Center
-                    } else {
-                        Alignment.BottomStart
-                    }
-                ) {
-                    Text(
-                        text = context.getString(com.alperen.spendcraft.feature.notifications.R.string.notifications_title),
-                        fontSize = titleFontSize,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        modifier = if (collapsedFraction > 0.5f) {
-                            Modifier
-                        } else {
-                            Modifier.padding(start = 16.dp, bottom = 8.dp)
-                        }
-                    )
-                }
+                CollapsingLargeTitle(
+                    title = androidx.compose.ui.platform.LocalContext.current.getString(com.alperen.spendcraft.feature.notifications.R.string.notifications_title),
+                    collapsedFraction = { scrollBehavior.state.collapsedFraction },
+                    modifier = Modifier.matchParentSize()
+                )
             }
         }
     ) { paddingValues ->

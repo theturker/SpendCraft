@@ -189,4 +189,27 @@
     
     <!-- Premium -->
     <string name="upgrade_to_premium">Upgrade to Premium</string>
+
+    <!-- Yeni kategori sheet -->
+    <string name="category_new">New Category</string>
+    <string name="category_info">Category Information</string>
+    <string name="category_type">Category Type</string>
+    <string name="category_expense">Expense</string>
+    <string name="category_income">Income</string>
+    <string name="category_select_icon">Select Icon</string>
+    <string name="category_select_color">Select Color</string>
+    <string name="category_preview">Preview</string>
+    <string name="category_add_button">Add Category</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_green">Green</string>
+    <string name="color_red">Red</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_pink">Pink</string>
+    <string name="color_yellow">Yellow</string>
+    <string name="color_brown">Brown</string>
+    <string name="color_indigo">Indigo</string>
+    <string name="color_cyan">Cyan</string>
+    <string name="color_mint">Mint</string>
+    <string name="color_teal">Teal</string>
 </resources>

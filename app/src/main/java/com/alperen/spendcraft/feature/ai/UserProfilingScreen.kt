@@ -290,6 +290,7 @@ private fun QuestionView(
             Text(
                 text = question.question,
                 fontSize = 22.sp,  // iOS: .title2
+                lineHeight = 28.sp,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -468,7 +469,10 @@ private fun SummaryView(
         Icon(
             imageVector = SFSymbols.CheckmarkCircleFill,
             contentDescription = null,
-            tint = IOSColors.Green,
+            // Color.Unspecified: bu vektor iki renkli (yesil daire + beyaz tik).
+            // tint verilirse ikisi de ayni renge boyanir ve tik kaybolur;
+            // ekranda ici bos yesil bir daire gorunuyordu.
+            tint = Color.Unspecified,
             modifier = Modifier
                 .size(80.dp)
                 .scale(scale)
@@ -480,6 +484,9 @@ private fun SummaryView(
         Text(
             text = context.getString(com.alperen.spendcraft.R.string.profiling_completed),
             fontSize = 34.sp,  // iOS: .largeTitle
+            // fontSize elle verilince satir yuksekligi otomatik buyumez; iki
+            // satira sarinca satirlar birbirine yapisiyordu.
+            lineHeight = 40.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurface

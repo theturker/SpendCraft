@@ -41,7 +41,7 @@ import com.alperen.spendcraft.data.db.entities.RecurringTransactionEntity
         AIUsageEntity::class
     ],
     version = 9,
-    exportSchema = false
+    exportSchema = true
 )
 @TypeConverters()
 abstract class AppDatabase : RoomDatabase() {

@@ -19,6 +19,7 @@ class ExampleInstrumentedTest {
     fun useAppContext() {
         // Context of the app under test.
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("com.alperenturker.spendcraft", appContext.packageName)
+        // applicationId "com.alperen.spendcraft"; test onceden yanlis paket adini bekliyordu.
+        assertEquals("com.alperen.spendcraft", appContext.packageName)
     }
 }

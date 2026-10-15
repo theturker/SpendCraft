@@ -3,6 +3,7 @@ package com.alperen.spendcraft.navigation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -12,6 +13,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alperen.spendcraft.ui.icons.SFSymbolsTabBar
@@ -108,6 +113,7 @@ fun MainTabNavigation(
     onNavigateToNotificationSettings: () -> Unit = {},  // iOS NotificationSettingsView
     onNavigateToCurrencyPicker: () -> Unit = {},  // iOS CurrencyPickerView
     onNavigateToLanguagePicker: () -> Unit = {},  // Language Picker
+    onNavigateToPaywall: () -> Unit = {},
     isPremium: Boolean = false
 ) {
     val navController = rememberNavController()
@@ -133,6 +139,10 @@ fun MainTabNavigation(
     
     // Bottom bar visibility (hidden when keyboard is open)
     val isBottomBarVisible by rememberBottomBarVisibility()
+
+    // Sekme rozetinde gosterilecek okunmamis bildirim sayisi.
+    val tabBarNotificationsViewModel: com.alperen.spendcraft.feature.notifications.NotificationsViewModel = hiltViewModel()
+    val tabBarUnreadCount by tabBarNotificationsViewModel.unreadCount.collectAsState()
     
     // iOS VStack pattern: Column { content + banner + tabBar }
     Column(
@@ -149,6 +159,9 @@ fun MainTabNavigation(
             ) {
             // 1. Dashboard Tab
             composable(TabScreen.Dashboard.route) {
+                // Dashboard'un ustune AI kisayolu bindiriliyor; DashboardScreen'e
+                // dokunmadan ekleyebilmek icin Box ile sariliyor.
+                Box(modifier = Modifier.fillMaxSize()) {
                 val context = LocalContext.current
                 val dashboardViewModel: DashboardViewModel = hiltViewModel()
                 val transactionsViewModel: TransactionsViewModel = hiltViewModel()
@@ -217,6 +230,14 @@ fun MainTabNavigation(
                         )
                     }
                 )
+
+                AISuggestionsShortcut(
+                    onClick = onNavigateToAISettings,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 16.dp, bottom = 16.dp)
+                )
+                } // Box end
             }
             
             // 2. Transactions Tab
@@ -333,6 +354,9 @@ fun MainTabNavigation(
                 val totalPoints by dashboardViewModel.totalPoints.collectAsState()
                 
                 // TODO: Authentication geçici olarak devre dışı - Login/Register kullanılmıyor
+                val premiumViewModel: com.alperen.spendcraft.feature.premium.PremiumViewModel = hiltViewModel()
+                val willAutoRenew by premiumViewModel.willAutoRenew.collectAsState()
+
                 // AuthViewModel kaldırıldı, artık varsayılan kullanıcı bilgileri kullanılıyor
                 val userName: String = "Kullanıcı"
                 val userEmail: String = ""
@@ -362,7 +386,23 @@ fun MainTabNavigation(
                     totalTransactions = transactions.size,
                     totalCategories = categories.size,
                     totalPoints = totalPoints,
-                    unreadCount = unreadCount
+                    unreadCount = unreadCount,
+                    isPremium = isPremium,
+                    willAutoRenew = willAutoRenew,
+                    onNavigateToPaywall = onNavigateToPaywall,
+                    onManageSubscription = {
+                        // Play Store'daki abonelik sayfasini ac
+                        runCatching {
+                            ctx.startActivity(
+                                android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse(premiumViewModel.manageSubscriptionUrl())
+                                )
+                            )
+                        }
+                    },
+                    onRestorePurchases = premiumViewModel::restorePurchases,
+                    onToggleDebugPremium = premiumViewModel::setDebugPremium
                 )
             }
         } // NavHost end
@@ -377,9 +417,9 @@ fun MainTabNavigation(
             verticalArrangement = Arrangement.spacedBy(0.dp)  // ✅ Boşluk YOK
         ) {
             // Shadow effect - iOS: .shadow(color: .black.opacity(0.1), radius: 4, y: -2)
-            Divider(
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
-                thickness = 1.dp
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
             )
             
             com.alperen.spendcraft.core.ui.AdMobBanner(
@@ -390,7 +430,10 @@ fun MainTabNavigation(
             // Liquid Glass Bottom Bar - Premium blur effect
             // ✅ floating = false, handleSafeInsets = false (üst Column zaten handle ediyor)
             LiquidGlassBottomBar(
-                items = getParatikBottomNavItems(context = androidx.compose.ui.platform.LocalContext.current),
+                items = getParatikBottomNavItems(
+                    context = androidx.compose.ui.platform.LocalContext.current,
+                    unreadCount = tabBarUnreadCount
+                ),
                 selectedIndex = selectedTabIndex,
                 onItemSelected = { index ->
                     val route = when (index) {
@@ -409,6 +452,10 @@ fun MainTabNavigation(
                         restoreState = true
                     }
                 },
+                // Zaten acik olan sekmeye basmak navigasyon tetiklemesin: eskiden
+                // her dokunusta navigate() cagriliyor, sekme durumu bosuna
+                // kaydedilip geri yukleniyordu.
+                onReselect = { /* ileride: aktif sekmeyi basa kaydir */ },
                 floating = false,  // ✅ Bitişik olması için floating kapalı (0.dp offset)
                 handleSafeInsets = false,  // ✅ Üst Column zaten systemBarsPadding() ile handle ediyor
                 visible = isBottomBarVisible
@@ -540,4 +587,38 @@ private fun IOSTabItem(
     }
 }
 
+/**
+ * Ana sayfanın sağ alt köşesindeki AI önerileri kısayolu.
+ *
+ * Diğer uygulamalardaki yuvarlak destek düğmesi gibi davranır: küçük, sabit,
+ * içeriğin üzerinde durur. İlk açılışta yanında ne işe yaradığını anlatan kısa
+ * bir etiket görünür, birkaç saniye sonra yalnızca ikon kalır — böylece sürekli
+ * yer kaplamaz ama ilk kez görenin ne olduğunu anlamasını sağlar.
+ */
+@Composable
+private fun AISuggestionsShortcut(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val label = context.getString(com.alperen.spendcraft.R.string.ai_shortcut_label)
 
+    // Kucuk, yuvarlak, yalnizca ikon. Once genisleyen etiketli bir hapti; icerigin
+    // uzerine binip alttaki karti kapatiyordu.
+    Surface(
+        onClick = onClick,
+        modifier = modifier.size(48.dp),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primary,
+        shadowElevation = 6.dp
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                painter = painterResource(id = com.alperen.spendcraft.core.ui.R.drawable.ic_sparkles),
+                contentDescription = label,
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+    }
+}

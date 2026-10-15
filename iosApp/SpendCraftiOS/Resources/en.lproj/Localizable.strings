@@ -581,7 +581,7 @@
 "day.sat" = "Sat";
 
 /* Onboarding */
-"onboarding.welcome.title" = "Welcome to Masraf Takip 2026: Gelir Gider";
+"onboarding.welcome.title" = "Welcome to Expense Tracker";
 "onboarding.welcome.description" = "Your smart assistant for personal finance management. Track your expenses, create budgets, and achieve your financial goals.";
 "onboarding.smart.categorization.title" = "Smart Categorization";
 "onboarding.smart.categorization.description" = "Automatically categorize your transactions. Analyze your spending habits and discover where you can save.";
@@ -765,9 +765,14 @@
 "ai.next.suggestion.wait" = "Wait Time for Next Suggestion";
 "ai.suggestions.daily.limit" = "AI suggestions can be used once per day. Please wait to access the next suggestion.";
 "ai.suggestion.title" = "AI Suggestion";
+"ai.minimum.entries.title" = "More data is needed";
+"ai.minimum.entries.message" = "You need at least %d transaction entries to use AI suggestions. Add a few more records for more accurate and personalized results.";
+"ai.minimum.entries.hint" = "AI suggestions require at least %d transactions. You currently have %d entries.";
+"ai.error.temporarily.unavailable" = "We can’t generate AI suggestions right now. Please try again later.";
+"ai.error.network" = "Please check your internet connection and try again.";
 
 /* Onboarding */
-"onboarding.app.name" = "Masraf Takip 2026: Gelir Gider";
+"onboarding.app.name" = "Expense Tracker";
 "onboarding.or" = "or";
 
 /* Receipt/Invoice */
@@ -794,3 +799,43 @@
 "greeting.afternoon" = "Good Afternoon";
 "greeting.evening" = "Good Evening";
 "greeting.night" = "Hello";
+
+/* Paywall / abonelik */
+"paywall.title" = "Premium";
+"paywall.headline" = "Ad-free and unlimited";
+"paywall.subtitle" = "Subscribe to remove ads and unlock every premium feature.";
+"paywall.benefit.noads" = "No ads";
+"paywall.benefit.budgets" = "Unlimited budgets";
+"paywall.benefit.ai" = "Unlimited AI suggestions";
+"paywall.benefit.recurring" = "Recurring transactions";
+"paywall.benefit.reports" = "Custom reports";
+"paywall.unavailable" = "Subscription options couldn't be loaded. Check your connection and try again.";
+"paywall.retry" = "Try again";
+"paywall.cta" = "Start subscription";
+"paywall.cta.trial" = "Start %d-day free trial";
+"paywall.freetrial" = "First %d days free";
+"paywall.restore" = "Restore purchases";
+"paywall.period.monthly" = "Monthly";
+"paywall.period.yearly" = "Yearly";
+"paywall.terms" = "Your subscription renews automatically at the end of each period unless cancelled. Payment is charged to your Apple Account. You can manage or cancel anytime in Settings > Apple Account > Subscriptions.";
+"paywall.msg.activated" = "Premium activated. Thank you!";
+"paywall.msg.restored" = "Your subscription has been restored.";
+"paywall.msg.nothing" = "No active subscription found for this Apple Account.";
+"paywall.msg.pending" = "Your payment is pending. Premium will unlock once it clears.";
+"paywall.msg.error" = "The purchase couldn't be completed. Please try again.";
+"settings.subscription" = "Subscription";
+"settings.gopremium" = "Go Premium";
+"settings.premium.active" = "Premium active";
+"settings.premium.canceled" = "Premium active — will not renew";
+"settings.manage.subscription" = "Manage subscription";
+"settings.restore.purchases" = "Restore purchases";
+"common.close" = "Close";
+"ai.shortcut.label" = "AI suggestions";
+
+/* AI gecmisi */
+"ai.history.title" = "Past suggestions";
+"ai.history.empty.title" = "No suggestions yet";
+"ai.history.empty.subtitle" = "The AI suggestions you receive are collected here so you can read them again anytime.";
+"ai.history.clear" = "Delete all";
+"ai.history.clear.confirm" = "Delete all history?";
+"ai.history.item.fallback" = "AI suggestion";

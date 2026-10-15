@@ -8,9 +8,20 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * Groq anahtarını çözer.
+ *
+ * Öncelik sırası:
+ *  1. Firebase Remote Config (`groq_api_key`) — konsoldan anında döndürülebilir
+ *  2. Cihazda şifreli olarak saklanan değer (geliştirici/QA için)
+ *
+ * Anahtar daha önce doğrudan bu sınıfa gömülüydü; APK'dan çıkarılabildiği ve
+ * değiştirmek için yeni sürüm gerektirdiği için Remote Config'e taşındı.
+ */
 @Singleton
 class AIKeyManager @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val remoteConfig: AIRemoteConfig
 ) {
     
     private val masterKey = MasterKey.Builder(context)
@@ -28,8 +39,19 @@ class AIKeyManager @Inject constructor(
     private val GROQ_API_KEY = "groq_api_key"
     
     fun getGroqApiKey(): String? {
-        return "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"
+        remoteConfig.groqApiKey?.let { return it }
+        val local = sharedPreferences.getString(GROQ_API_KEY, null)
+        if (local == null) {
+            android.util.Log.w("AIKeyManager", "Groq anahtarı yok: Firebase > Remote Config > groq_api_key dolu ve yayında mı?")
+        }
+        return local
     }
+
+    /** AI uzaktan kapatıldıysa istek atmaya gerek yok. */
+    fun isAiEnabled(): Boolean = remoteConfig.isAiEnabled
+
+    /** Ücretsiz kullanıcının haftalık AI hakkı (Remote Config'ten). */
+    fun weeklyQuota(): Int = remoteConfig.weeklyQuota
     
     fun setGroqApiKey(apiKey: String) {
         sharedPreferences.edit()

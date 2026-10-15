@@ -1,5 +1,6 @@
 package com.alperen.spendcraft.feature.reports
 
+import com.alperen.spendcraft.core.ui.CollapsingLargeTitle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -72,17 +73,10 @@ fun IOSReportsScreen(
     val context = LocalContext.current
     
     // Scroll behavior ekleyerek iOS gibi collapsible davranış sağlıyoruz
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
         rememberTopAppBarState()
     )
     
-    // Scroll oranına göre text boyutunu ayarlayalım - daha çok küçülsün
-    val collapsedFraction = scrollBehavior.state.collapsedFraction
-    val titleFontSize = androidx.compose.ui.unit.lerp(
-        start = 34.sp,
-        stop = 17.sp,
-        fraction = collapsedFraction
-    )
     
     // iOS VStack pattern: Sadece scroll content, banner MainTabNavigation'da
     Scaffold(
@@ -127,29 +121,11 @@ fun IOSReportsScreen(
                     )
                 )
                 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(if (collapsedFraction > 0.5f) 64.dp else 152.dp)
-                        .align(Alignment.BottomCenter),
-                    contentAlignment = if (collapsedFraction > 0.5f) {
-                        Alignment.Center
-                    } else {
-                        Alignment.BottomStart
-                    }
-                ) {
-                    Text(
-                        text = androidx.compose.ui.res.stringResource(CoreR.string.reports),
-                        fontSize = titleFontSize,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        modifier = if (collapsedFraction > 0.5f) {
-                            Modifier
-                        } else {
-                            Modifier.padding(start = 16.dp, bottom = 8.dp)
-                        }
-                    )
-                }
+                CollapsingLargeTitle(
+                    title = androidx.compose.ui.res.stringResource(CoreR.string.reports),
+                    collapsedFraction = { scrollBehavior.state.collapsedFraction },
+                    modifier = Modifier.matchParentSize()
+                )
             }
         }
     ) { paddingValues ->

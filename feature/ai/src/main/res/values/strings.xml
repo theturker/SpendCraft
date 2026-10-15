@@ -18,5 +18,19 @@
     <string name="ai_advice_type_budget_optimization_desc">Bütçenizi optimize edin</string>
     <string name="ai_advice_type_savings_advice">Tasarruf Önerileri</string>
     <string name="ai_advice_type_savings_advice_desc">Tasarruf yapmanın yollarını öğrenin</string>
+    <string name="ai_minimum_entries_title">Biraz daha veri gerekiyor</string>
+    <string name="ai_minimum_entries_message">AI önerilerini kullanabilmek için en az %1$d işlem girişi yapmanız gerekiyor. Daha doğru ve kişiselleştirilmiş sonuçlar için birkaç kayıt daha ekleyin.</string>
+    <string name="ai_minimum_entries_hint">AI önerileri için en az %1$d işlem gerekir. Şu anda %2$d işlem kaydınız var.</string>
+    <string name="ai_error_temporarily_unavailable">AI önerilerini şu anda oluşturamıyoruz. Lütfen daha sonra tekrar deneyin.</string>
+    <string name="ai_error_network">İnternet bağlantınızı kontrol edip tekrar deneyin.</string>
     <string name="back">Geri</string>
+    <string name="ai_history_title">Geçmiş öneriler</string>
+    <string name="ai_history_clear">Tümünü sil</string>
+    <string name="ai_history_clear_confirm">Tüm geçmiş silinsin mi?</string>
+    <string name="ai_history_cancel">Vazgeç</string>
+    <string name="ai_history_close">Kapat</string>
+    <string name="ai_history_delete">Sil</string>
+    <string name="ai_history_item_fallback">AI önerisi</string>
+    <string name="ai_history_empty_title">Henüz öneri yok</string>
+    <string name="ai_history_empty_subtitle">Aldığın AI önerileri burada birikir ve istediğin zaman tekrar okuyabilirsin.</string>
 </resources>

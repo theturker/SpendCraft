@@ -147,7 +147,7 @@ fun ReportsScreen(
                     )
                     StatCard(
                         title = stringResource(R.string.total_expense),
-                        value = CurrencyFormatter.format(context, totalExpense),
+                        value = CurrencyFormatter.format(context, -totalExpense),
                         icon = painterResource(com.alperen.spendcraft.core.ui.R.drawable.ic_expense_vector),
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.weight(1f)
@@ -452,7 +452,7 @@ private fun ExpenseCategoryItem(
 
             // Fiyat tek satırda
             Text(
-                text = com.alperen.spendcraft.core.ui.CurrencyFormatter.format(androidx.compose.ui.platform.LocalContext.current, amount),
+                text = com.alperen.spendcraft.core.ui.CurrencyFormatter.format(androidx.compose.ui.platform.LocalContext.current, -amount),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.error
@@ -801,7 +801,7 @@ private fun ExpenseLegend(
 
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
-                            text = CurrencyFormatter.format(LocalContext.current, amount),
+                            text = CurrencyFormatter.format(LocalContext.current, -amount),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface

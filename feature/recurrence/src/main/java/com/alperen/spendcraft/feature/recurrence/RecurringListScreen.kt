@@ -1,5 +1,6 @@
 package com.alperen.spendcraft.feature.recurrence
 
+import com.alperen.spendcraft.core.ui.CollapsingLargeTitle
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -46,17 +47,10 @@ fun RecurringListScreen(
     val recurringTransactions by recurringTransactionsFlow.collectAsState(initial = emptyList())
     
     // Scroll behavior ekleyerek iOS gibi collapsible davranış sağlıyoruz
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
         rememberTopAppBarState()
     )
     
-    // Scroll oranına göre text boyutunu ayarlayalım - daha çok küçülsün
-    val collapsedFraction = scrollBehavior.state.collapsedFraction
-    val titleFontSize = androidx.compose.ui.unit.lerp(
-        start = 34.sp,
-        stop = 17.sp,
-        fraction = collapsedFraction
-    )
     
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -88,29 +82,11 @@ fun RecurringListScreen(
                     )
                 )
                 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(if (collapsedFraction > 0.5f) 64.dp else 152.dp)
-                        .align(Alignment.BottomCenter),
-                    contentAlignment = if (collapsedFraction > 0.5f) {
-                        Alignment.Center
-                    } else {
-                        Alignment.BottomStart
-                    }
-                ) {
-                    Text(
-                        text = context.getString(com.alperen.spendcraft.feature.recurrence.R.string.recurring_title),
-                        fontSize = titleFontSize,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 2,
-                        modifier = if (collapsedFraction > 0.5f) {
-                            Modifier
-                        } else {
-                            Modifier.padding(start = 16.dp, bottom = 8.dp)
-                        }
-                    )
-                }
+                CollapsingLargeTitle(
+                    title = androidx.compose.ui.platform.LocalContext.current.getString(com.alperen.spendcraft.feature.recurrence.R.string.recurring_title),
+                    collapsedFraction = { scrollBehavior.state.collapsedFraction },
+                    modifier = Modifier.matchParentSize()
+                )
             }
         }
     ) { paddingValues ->

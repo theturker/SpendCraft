@@ -1,5 +1,6 @@
 package com.alperen.spendcraft.feature.ai
 
+import com.alperen.spendcraft.core.ui.CollapsingLargeTitle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,7 +26,25 @@ import com.alperen.spendcraft.core.ui.*
 import com.alperen.spendcraft.data.repository.AIRepository
 import kotlinx.coroutines.launch
 import android.app.Activity
+import android.content.Context
 import kotlinx.coroutines.delay
+
+private const val MINIMUM_AI_TRANSACTION_COUNT = 5
+
+private fun resolveAiErrorMessage(context: Context, throwable: Throwable?): String {
+    return when ((throwable as? AIRepository.UserFacingException)?.reason) {
+        AIRepository.UserFacingException.Reason.NETWORK_UNAVAILABLE -> {
+            context.getString(com.alperen.spendcraft.feature.ai.R.string.ai_error_network)
+        }
+
+        AIRepository.UserFacingException.Reason.TEMPORARILY_UNAVAILABLE -> {
+            context.getString(com.alperen.spendcraft.feature.ai.R.string.ai_error_temporarily_unavailable)
+        }
+
+        null -> throwable?.message
+            ?: context.getString(com.alperen.spendcraft.feature.ai.R.string.ai_error_temporarily_unavailable)
+    }
+}
 
 /**
  * iOS AISuggestionsView'in birebir Android karşılığı
@@ -41,6 +60,8 @@ import kotlinx.coroutines.delay
 @Composable
 fun AISuggestionsScreen(
     aiRepository: AIRepository,
+    onNavigateToHistory: () -> Unit = {},
+    transactionCount: Int,
     categoryBreakdown: Map<String, Long>,
     totalExpense: Long,
     income: Long,
@@ -58,6 +79,13 @@ fun AISuggestionsScreen(
     val coroutineScope = rememberCoroutineScope()
     var weeklyQuota by remember { mutableStateOf(2) }
     var usedThisWeek by remember { mutableStateOf(0) }
+    var showMinimumDataDialog by remember { mutableStateOf(false) }
+    val hasMinimumData = transactionCount >= MINIMUM_AI_TRANSACTION_COUNT
+    val minimumDataHint = context.getString(
+        com.alperen.spendcraft.feature.ai.R.string.ai_minimum_entries_hint,
+        MINIMUM_AI_TRANSACTION_COUNT,
+        transactionCount
+    )
     
     LaunchedEffect(Unit) {
         aiRepository.getUsageInfo().collect { info ->
@@ -71,8 +99,8 @@ fun AISuggestionsScreen(
     val interstitialManager = rememberInterstitialAdLoader(isPremium = isPremium)
     
     // Ekran açıldıktan 5 saniye sonra interstitial ad göster - iOS ile birebir aynı
-    LaunchedEffect(Unit) {
-        if (!isPremium) {
+    LaunchedEffect(isPremium, hasMinimumData) {
+        if (!isPremium && hasMinimumData) {
             android.util.Log.d("AISuggestionsScreen", "🎯 Attempting to show interstitial ad in 5 seconds...")
             delay(5000L) // iOS: .now() + 5.0
             
@@ -90,22 +118,15 @@ fun AISuggestionsScreen(
                 android.util.Log.e("AISuggestionsScreen", "❌ Could not get activity for interstitial ad")
             }
         } else {
-            android.util.Log.d("AISuggestionsScreen", "⚠️ User is premium, skipping interstitial ad")
+            android.util.Log.d("AISuggestionsScreen", "⚠️ Interstitial ad skipped for premium user or insufficient data")
         }
     }
     
     // Scroll behavior ekleyerek iOS gibi collapsible davranış sağlıyoruz
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
         rememberTopAppBarState()
     )
     
-    // Scroll oranına göre text boyutunu ayarlayalım - daha çok küçülsün
-    val collapsedFraction = scrollBehavior.state.collapsedFraction
-    val titleFontSize = androidx.compose.ui.unit.lerp(
-        start = 34.sp,
-        stop = 17.sp,
-        fraction = collapsedFraction
-    )
     
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -121,6 +142,15 @@ fun AISuggestionsScreen(
                         )
                     }
                 },
+                // Gecmis AI onerileri
+                actions = {
+                    IconButton(onClick = onNavigateToHistory) {
+                        Icon(
+                            painter = painterResource(id = com.alperen.spendcraft.core.ui.R.drawable.ic_history_vector),
+                            contentDescription = context.getString(com.alperen.spendcraft.feature.ai.R.string.ai_history_title)
+                        )
+                    }
+                },
                     scrollBehavior = scrollBehavior,
                     colors = TopAppBarDefaults.largeTopAppBarColors(
                         containerColor = Color.Transparent,
@@ -128,29 +158,11 @@ fun AISuggestionsScreen(
                     )
                 )
                 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(if (collapsedFraction > 0.5f) 64.dp else 152.dp)
-                        .align(Alignment.BottomCenter),
-                    contentAlignment = if (collapsedFraction > 0.5f) {
-                        Alignment.Center
-                    } else {
-                        Alignment.BottomStart
-                    }
-                ) {
-                    Text(
-                        text = context.getString(com.alperen.spendcraft.feature.ai.R.string.ai_suggestions_title),
-                        fontSize = titleFontSize,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        modifier = if (collapsedFraction > 0.5f) {
-                            Modifier
-                        } else {
-                            Modifier.padding(start = 16.dp, bottom = 8.dp)
-                        }
-                    )
-                }
+                CollapsingLargeTitle(
+                    title = androidx.compose.ui.platform.LocalContext.current.getString(com.alperen.spendcraft.feature.ai.R.string.ai_suggestions_title),
+                    collapsedFraction = { scrollBehavior.state.collapsedFraction },
+                    modifier = Modifier.matchParentSize()
+                )
             }
         }
     ) { paddingValues ->
@@ -230,47 +242,88 @@ fun AISuggestionsScreen(
                         }
                     }
                 }
+
+                if (!hasMinimumData) {
+                    item {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
+                            color = IOSColors.Blue.copy(alpha = 0.08f),
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = com.alperen.spendcraft.core.ui.R.drawable.ic_sparkles),
+                                    contentDescription = null,
+                                    tint = IOSColors.Blue,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Text(
+                                    text = minimumDataHint,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+                }
             
                 // Generate Button - iOS Style
                 item {
                     Button(
                         onClick = {
-                        if (selectedAdviceType != null) {
-                            isLoading = true
-                            errorMessage = null
-                            currentAdvice = null
-                            
-                            coroutineScope.launch {
-                                try {
-                                    val result = when (selectedAdviceType) {
-                                        AdviceType.SPENDING_ANALYSIS -> {
-                                            aiRepository.generateSpendingAdvice(categoryBreakdown, totalExpense)
+                            if (!hasMinimumData) {
+                                showMinimumDataDialog = true
+                                return@Button
+                            }
+
+                            if (selectedAdviceType != null) {
+                                isLoading = true
+                                errorMessage = null
+                                currentAdvice = null
+                                
+                                coroutineScope.launch {
+                                    try {
+                                        val result = when (selectedAdviceType) {
+                                            AdviceType.SPENDING_ANALYSIS -> {
+                                                aiRepository.generateSpendingAdvice(categoryBreakdown, totalExpense)
+                                            }
+                                            AdviceType.BUDGET_OPTIMIZATION -> {
+                                                aiRepository.generateBudgetAdvice(income, expenses, savings)
+                                            }
+                                            AdviceType.SAVINGS_ADVICE -> {
+                                                aiRepository.generateAdvice("Tasarruf yapmak için bana öneriler ver. Gelirim: ${income/100} TL, Giderim: ${expenses/100} TL, Tasarrufum: ${savings/100} TL")
+                                            }
+                                            null -> return@launch
                                         }
-                                        AdviceType.BUDGET_OPTIMIZATION -> {
-                                            aiRepository.generateBudgetAdvice(income, expenses, savings)
+                                        
+                                        if (result.isSuccess) {
+                                            currentAdvice = result.getOrNull()
+                                            errorMessage = null
+                                            // Kullanici sonradan gecmisten tekrar okuyabilsin.
+                                            selectedAdviceType?.let { type ->
+                                                currentAdvice?.let { advice ->
+                                                    AIHistoryStore.get(context).add(type, advice)
+                                                }
+                                            }
+                                        } else {
+                                            errorMessage = resolveAiErrorMessage(context, result.exceptionOrNull())
+                                            currentAdvice = null
                                         }
-                                        AdviceType.SAVINGS_ADVICE -> {
-                                            aiRepository.generateAdvice("Tasarruf yapmak için bana öneriler ver. Gelirim: ${income/100} TL, Giderim: ${expenses/100} TL, Tasarrufum: ${savings/100} TL")
-                                        }
-                                        null -> return@launch
-                                    }
-                                    
-                                    if (result.isSuccess) {
-                                        currentAdvice = result.getOrNull()
-                                        errorMessage = null
-                                    } else {
-                                        errorMessage = result.exceptionOrNull()?.message ?: "Bilinmeyen hata oluştu"
+                                    } catch (e: Exception) {
+                                        errorMessage = resolveAiErrorMessage(context, e)
                                         currentAdvice = null
+                                    } finally {
+                                        isLoading = false
                                     }
-                                } catch (e: Exception) {
-                                    errorMessage = e.message ?: "Bilinmeyen hata oluştu"
-                                    currentAdvice = null
-                                } finally {
-                                    isLoading = false
                                 }
                             }
-                        }
-                    },
+                        },
                         enabled = selectedAdviceType != null && !isLoading && (isPremium || (weeklyQuota - usedThisWeek) > 0),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -438,6 +491,39 @@ fun AISuggestionsScreen(
                 }
             }
         }
+    }
+
+    if (showMinimumDataDialog) {
+        AlertDialog(
+            onDismissRequest = { showMinimumDataDialog = false },
+            icon = {
+                Icon(
+                    painter = painterResource(id = com.alperen.spendcraft.core.ui.R.drawable.ic_sparkles),
+                    contentDescription = null,
+                    tint = IOSColors.Blue
+                )
+            },
+            title = {
+                Text(
+                    text = context.getString(com.alperen.spendcraft.feature.ai.R.string.ai_minimum_entries_title),
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = context.getString(
+                        com.alperen.spendcraft.feature.ai.R.string.ai_minimum_entries_message,
+                        MINIMUM_AI_TRANSACTION_COUNT
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showMinimumDataDialog = false }) {
+                    Text(text = context.getString(android.R.string.ok))
+                }
+            },
+            shape = RoundedCornerShape(24.dp)
+        )
     }
 }
 

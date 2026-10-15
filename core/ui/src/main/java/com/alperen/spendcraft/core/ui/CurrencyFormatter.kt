@@ -57,8 +57,8 @@ object CurrencyFormatter {
     fun format(context: Context, amountMinor: Long): String {
         val selectedCurrency = getSelectedCurrency(context)
         val symbol = getCurrencySymbol(context)
-        
-        val amount = amountMinor / 100.0
+        val amount = kotlin.math.abs(amountMinor) / 100.0
+        val signPrefix = if (amountMinor < 0) "-" else ""
         
         val formatter = NumberFormat.getInstance(
             if (selectedCurrency == "TRY") Locale("tr", "TR") else Locale.US
@@ -76,15 +76,16 @@ object CurrencyFormatter {
         val formattedAmount = formatter.format(amount)
         
         // iOS formatı: "1.234,56 ₺" (sembol sonda, boşluk ile)
+        // Bolunmez bosluk (U+00A0): normal bosluk kullanilinca dar kartlarda
+        // satir tam burada kirilip "₺" tek basina alt satira dusuyordu.
         return if (selectedCurrency == "TRY") {
-            "$formattedAmount $symbol"
+            "$signPrefix$formattedAmount\u00A0$symbol"
         } else {
             // USD/EUR vb: "$1,234.56" (sembol başta, boşluk yok)
-            "$symbol$formattedAmount"
+            "$signPrefix$symbol$formattedAmount"
         }
     }
 }
-
 
 
 

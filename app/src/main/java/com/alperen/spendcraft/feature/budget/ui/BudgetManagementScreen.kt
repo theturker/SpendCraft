@@ -72,8 +72,10 @@ fun BudgetManagementScreen(
             )
         },
         floatingActionButton = {
+            // Ucretsiz plan 3 butceye kadar izin veriyor; FAB'in kilidi premium'a
+            // degil bu kurala bagli olmali (ust taraftaki `actions` ile ayni kural).
             PremiumGate(
-                isPremium = isPremium,
+                isPremium = isPremium || budgets.size < 3,
                 premiumContent = {
                     FloatingActionButton(
                         onClick = { showAddDialog = true },

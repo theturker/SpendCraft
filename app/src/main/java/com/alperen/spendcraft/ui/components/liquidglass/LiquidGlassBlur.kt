@@ -65,13 +65,17 @@ private fun RealBackdropBlur(
     }
     
     Box(modifier = modifier) {
-        // Background layer: Temiz translucent glass (noise YOK - şerit pattern'i kaldırıldı)
+        // Arka plan katmanı. matchParentSize(), fillMaxSize() DEĞİL:
+        // fillMaxSize() gelen maksimum kısıtı doldurduğu için, yüzeye sabit bir
+        // yükseklik verilmediğinde kutunun boyutunu kendisi belirliyor ve bar
+        // ekranın tamamına yayılıyordu. matchParentSize() ise boyutu içeriğe
+        // bırakır, yalnızca ölçülen alana boyar.
         Box(
             modifier = Modifier
-                .fillMaxSize()
+                .matchParentSize()
                 .background(backgroundColor)
         )
-        
+
         // Content on top (NOT blurred - stays sharp!)
         content()
     }

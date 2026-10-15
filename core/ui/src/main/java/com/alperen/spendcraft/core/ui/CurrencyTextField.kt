@@ -1,13 +1,17 @@
 package com.alperen.spendcraft.core.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
@@ -33,10 +37,6 @@ fun CurrencyTextField(
     placeholder: @Composable (() -> Unit)? = null,
     textStyle: TextStyle = MaterialTheme.typography.titleLarge,
     modifier: Modifier = Modifier,
-    colors: androidx.compose.material3.TextFieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = Color.Transparent,
-        unfocusedBorderColor = Color.Transparent
-    ),
     singleLine: Boolean = true
 ) {
     // TextFieldValue ile cursor pozisyonunu kontrol et
@@ -88,18 +88,29 @@ fun CurrencyTextField(
         )
     }
     
-    OutlinedTextField(
-        value = textFieldValue,
-        onValueChange = { newValue ->
-            textFieldValue = formatInput(newValue)
-        },
-        placeholder = placeholder,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        textStyle = textStyle,
-        modifier = modifier,
-        colors = colors,
-        singleLine = singleLine
+    // Material3 OutlinedTextField zorunlu 56dp min yukseklik + floating label
+    // boslugu uyguluyordu; label kullanilmadigi ve kenarlik zaten saydam
+    // yapildigi icin satir gereksiz uzuyordu. Yukseklik artik icerige gore.
+    val resolvedStyle = textStyle.copy(
+        color = if (textStyle.color == Color.Unspecified) LocalContentColor.current else textStyle.color
     )
+
+    Box(modifier = modifier, contentAlignment = Alignment.CenterStart) {
+        if (textFieldValue.text.isEmpty() && placeholder != null) {
+            placeholder()
+        }
+        BasicTextField(
+            value = textFieldValue,
+            onValueChange = { newValue ->
+                textFieldValue = formatInput(newValue)
+            },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            textStyle = resolvedStyle,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = singleLine,
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary)
+        )
+    }
     
     // Update display when value changes externally
     LaunchedEffect(value) {

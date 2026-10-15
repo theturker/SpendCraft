@@ -115,3 +115,6 @@ lint/tmp/
 # OS files
 **/.DS_Store
 **/Thumbs.db
+
+# CocoaPods - bagimliliklar Podfile.lock'tan yeniden uretilir
+iosApp/Pods/

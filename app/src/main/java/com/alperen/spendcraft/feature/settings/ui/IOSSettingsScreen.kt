@@ -1,5 +1,6 @@
 package com.alperen.spendcraft.feature.settings.ui
 
+import com.alperen.spendcraft.core.ui.CollapsingLargeTitle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -58,6 +59,12 @@ fun IOSSettingsScreen(
     totalCategories: Int = 0,
     totalPoints: Int = 0, // iOS'ta achievementsViewModel.totalPoints
     unreadCount: Int = 0, // iOS'taki notificationsViewModel.unreadCount
+    isPremium: Boolean = false,
+    willAutoRenew: Boolean = false,
+    onNavigateToPaywall: () -> Unit = {},
+    onManageSubscription: () -> Unit = {},
+    onRestorePurchases: () -> Unit = {},
+    onToggleDebugPremium: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -71,17 +78,10 @@ fun IOSSettingsScreen(
         .collectAsState(initial = com.alperen.spendcraft.ThemeMode.SYSTEM)
     
     // Scroll behavior ekleyerek iOS gibi collapsible davranış sağlıyoruz
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
         rememberTopAppBarState()
     )
     
-    // Scroll oranına göre text boyutunu ayarlayalım - daha çok küçülsün
-    val collapsedFraction = scrollBehavior.state.collapsedFraction
-    val titleFontSize = androidx.compose.ui.unit.lerp(
-        start = 34.sp, // Daha büyük başlangıç
-        stop = 17.sp,  // iOS gibi çok küçülsün
-        fraction = collapsedFraction
-    )
     
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -127,29 +127,11 @@ fun IOSSettingsScreen(
                 )
                 
                 // Başlığı ekranın TAM ORTASINA koy (butonlardan bağımsız)
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(if (collapsedFraction > 0.5f) 64.dp else 152.dp)
-                        .align(Alignment.BottomCenter),
-                    contentAlignment = if (collapsedFraction > 0.5f) {
-                        Alignment.Center
-                    } else {
-                        Alignment.BottomStart
-                    }
-                ) {
-                    Text(
-                        text = context.getString(com.alperen.spendcraft.R.string.settings),
-                        fontSize = titleFontSize,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        modifier = if (collapsedFraction > 0.5f) {
-                            Modifier
-                        } else {
-                            Modifier.padding(start = 16.dp, bottom = 8.dp)
-                        }
-                    )
-                }
+                CollapsingLargeTitle(
+                    title = androidx.compose.ui.platform.LocalContext.current.getString(com.alperen.spendcraft.R.string.settings),
+                    collapsedFraction = { scrollBehavior.state.collapsedFraction },
+                    modifier = Modifier.matchParentSize()
+                )
             }
         }
     ) { paddingValues ->
@@ -241,6 +223,121 @@ fun IOSSettingsScreen(
             
             item { Spacer(modifier = Modifier.height(24.dp)) }
             
+            // 1.5 Abonelik Section
+            // Google Play politikasi: abonelik satan uygulamalar, aboneligi yonetme
+            // ve satin alimlari geri yukleme yollarini uygulama icinde sunmali.
+            item {
+                SettingsSectionHeader(title = context.getString(com.alperen.spendcraft.R.string.settings_premium_section))
+            }
+
+            if (isPremium) {
+                item {
+                    SettingsListItem(
+                        icon = CoreR.drawable.ic_premium_crown,
+                        iconColor = IOSColors.Orange,
+                        title = context.getString(
+                            if (willAutoRenew) com.alperen.spendcraft.R.string.settings_premium_active
+                            else com.alperen.spendcraft.R.string.settings_premium_canceled
+                        ),
+                        subtitle = context.getString(com.alperen.spendcraft.R.string.settings_manage_subscription),
+                        position = ListItemPosition.First,
+                        onClick = onManageSubscription
+                    )
+                }
+                item { IOSListItemDivider() }
+                item {
+                    SettingsListItem(
+                        icon = CoreR.drawable.ic_arrow_down_circle_fill,
+                        iconColor = IOSColors.Blue,
+                        title = context.getString(com.alperen.spendcraft.R.string.settings_restore_purchases),
+                        position = ListItemPosition.Last,
+                        onClick = onRestorePurchases
+                    )
+                }
+            } else {
+                item {
+                    SettingsListItem(
+                        icon = CoreR.drawable.ic_premium_crown,
+                        iconColor = IOSColors.Orange,
+                        title = context.getString(com.alperen.spendcraft.R.string.settings_go_premium),
+                        position = ListItemPosition.First,
+                        onClick = onNavigateToPaywall
+                    )
+                }
+                item { IOSListItemDivider() }
+                item {
+                    SettingsListItem(
+                        icon = CoreR.drawable.ic_arrow_down_circle_fill,
+                        iconColor = IOSColors.Blue,
+                        title = context.getString(com.alperen.spendcraft.R.string.settings_restore_purchases),
+                        position = ListItemPosition.Last,
+                        onClick = onRestorePurchases
+                    )
+                }
+            }
+
+            // Gelistirici bolumu - yalnizca debug derlemelerinde gorunur.
+            // Satin alma yapmadan reklamsiz/premium surumu cihazda test etmek icin.
+            if (com.alperen.spendcraft.BuildConfig.DEBUG) {
+                item { Spacer(modifier = Modifier.height(24.dp)) }
+                item {
+                    SettingsSectionHeader(title = "Gelistirici (yalnizca debug)")
+                }
+                item {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = IOSSpacing.spacing16)
+                            .clip(RoundedCornerShape(10.dp)),
+                        color = if (androidx.compose.foundation.isSystemInDarkTheme()) {
+                            Color(0xFF1C1C1E)
+                        } else {
+                            Color(0xFFFFFFFF)
+                        }
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(IOSColors.Orange.copy(alpha = 0.15f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = CoreR.drawable.ic_premium_crown),
+                                    contentDescription = null,
+                                    tint = IOSColors.Orange,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Premium'u simule et",
+                                    style = MaterialTheme.typography.bodyLarge
+                                )
+                                Text(
+                                    text = "Reklamsiz surumu satin alma yapmadan test et",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = isPremium,
+                                onCheckedChange = onToggleDebugPremium
+                            )
+                        }
+                    }
+                }
+            }
+
+            item { Spacer(modifier = Modifier.height(24.dp)) }
+
             // 2. Finans Section - iOS Grouped List Style
             item {
                 SettingsSectionHeader(title = context.getString(com.alperen.spendcraft.R.string.settings_section_finance))

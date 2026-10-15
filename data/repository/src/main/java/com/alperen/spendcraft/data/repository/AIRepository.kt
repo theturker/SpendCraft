@@ -2,6 +2,7 @@ package com.alperen.spendcraft.data.repository
 
 import com.alperen.spendcraft.core.ai.AIKeyManager
 import com.alperen.spendcraft.core.ai.GroqClient
+import com.alperen.spendcraft.core.ai.GroqApiException
 import com.alperen.spendcraft.core.ai.GroqMessage
 import com.alperen.spendcraft.core.premium.PremiumStateDataStore
 import com.alperen.spendcraft.data.db.dao.AIUsageDao
@@ -19,6 +20,13 @@ class AIRepository @Inject constructor(
     private val premiumStateDataStore: PremiumStateDataStore,
     private val aiKeyManager: AIKeyManager
 ) {
+    class UserFacingException(val reason: Reason) : Exception(reason.name) {
+        enum class Reason {
+            TEMPORARILY_UNAVAILABLE,
+            NETWORK_UNAVAILABLE
+        }
+    }
+
     data class AIUsageInfo(
         val weeklyQuota: Int,
         val usedThisWeek: Int
@@ -37,7 +45,10 @@ class AIRepository @Inject constructor(
         val lastUsedWeek = usage.lastUsedEpoch / weekInMillis
         val currentWeek = now / weekInMillis
         
-        return currentWeek > lastUsedWeek || usage.usedThisWeek < usage.weeklyQuota
+        // Kota Remote Config'ten; veritabanindaki deger yalnizca yedek. Boylece
+        // konsoldan degistirince yeni surum cikmadan etkili oluyor.
+        val quota = aiKeyManager.weeklyQuota().takeIf { it > 0 } ?: usage.weeklyQuota
+        return currentWeek > lastUsedWeek || usage.usedThisWeek < quota
     }
     
     suspend fun generateAdvice(
@@ -48,7 +59,7 @@ class AIRepository @Inject constructor(
         }
         
         val apiKey = aiKeyManager.getGroqApiKey()
-            ?: return Result.failure(Exception("AI API anahtarı bulunamadı. Lütfen ayarlardan API anahtarını girin."))
+            ?: return Result.failure(UserFacingException(UserFacingException.Reason.TEMPORARILY_UNAVAILABLE))
         
         val messages = listOf(
             GroqMessage(role = "system", content = "Sen bir kişisel finans uzmanısın. Türkçe olarak kısa, net ve uygulanabilir finansal öneriler ver."),
@@ -59,9 +70,10 @@ class AIRepository @Inject constructor(
         if (result.isSuccess) {
             // Record usage
             recordAIUsage()
+            return result
         }
         
-        return result
+        return Result.failure(mapToUserFacingException(result.exceptionOrNull()))
     }
     
     suspend fun generateSpendingAdvice(
@@ -73,15 +85,16 @@ class AIRepository @Inject constructor(
         }
         
         val apiKey = aiKeyManager.getGroqApiKey()
-            ?: return Result.failure(Exception("AI API anahtarı bulunamadı. Lütfen ayarlardan API anahtarını girin."))
+            ?: return Result.failure(UserFacingException(UserFacingException.Reason.TEMPORARILY_UNAVAILABLE))
         
         val result = groqClient.generateSpendingAdvice(categoryBreakdown, totalExpense, apiKey)
         
         if (result.isSuccess) {
             recordAIUsage()
+            return result
         }
         
-        return result
+        return Result.failure(mapToUserFacingException(result.exceptionOrNull()))
     }
     
     suspend fun generateBudgetAdvice(
@@ -94,15 +107,33 @@ class AIRepository @Inject constructor(
         }
         
         val apiKey = aiKeyManager.getGroqApiKey()
-            ?: return Result.failure(Exception("AI API anahtarı bulunamadı. Lütfen ayarlardan API anahtarını girin."))
+            ?: return Result.failure(UserFacingException(UserFacingException.Reason.TEMPORARILY_UNAVAILABLE))
         
         val result = groqClient.generateBudgetAdvice(income, expenses, savings, apiKey)
         
         if (result.isSuccess) {
             recordAIUsage()
+            return result
         }
         
-        return result
+        return Result.failure(mapToUserFacingException(result.exceptionOrNull()))
+    }
+
+    private fun mapToUserFacingException(throwable: Throwable?): Throwable {
+        return when (throwable) {
+            is UserFacingException -> throwable
+            is GroqApiException.NetworkUnavailable -> {
+                UserFacingException(UserFacingException.Reason.NETWORK_UNAVAILABLE)
+            }
+
+            is GroqApiException.ServiceUnavailable,
+            is GroqApiException.UnknownFailure -> {
+                UserFacingException(UserFacingException.Reason.TEMPORARILY_UNAVAILABLE)
+            }
+
+            null -> UserFacingException(UserFacingException.Reason.TEMPORARILY_UNAVAILABLE)
+            else -> throwable
+        }
     }
     
     private suspend fun recordAIUsage() {

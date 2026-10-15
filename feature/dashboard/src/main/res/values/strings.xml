@@ -58,4 +58,5 @@
     <string name="achievement_desc_5_categories">5 farklı kategori kullanın</string>
     <string name="achievement_desc_50_transactions">50 işlem kaydedin</string>
     <string name="points">Puan</string>
+    <string name="no_budget_short">Bütçe yok</string>
 </resources>

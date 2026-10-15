@@ -8,16 +8,6 @@
     <!-- Circle background -->
     <path
         android:fillColor="#FF000000"
-        android:pathData="M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10s10,-4.48 10,-10S17.52,2 12,2z"/>
-    
-    <!-- i dot (white) -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M12,6m-1.2,0a1.2,1.2 0,1,1 2.4,0a1.2,1.2 0,1,1 -2.4,0"/>
-    
-    <!-- i stem (white) -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M11,9h2v8h-2z"/>
+        android:fillType="evenOdd"
+        android:pathData="M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10s10,-4.48 10,-10S17.52,2 12,2z M12,6m-1.2,0a1.2,1.2 0,1,1 2.4,0a1.2,1.2 0,1,1 -2.4,0 M11,9h2v8h-2z"/>
 </vector>
-

@@ -1,6 +1,7 @@
 package com.alperen.spendcraft.data.repository
 
 import com.alperen.spendcraft.core.ai.AIKeyManager
+import com.alperen.spendcraft.core.analytics.SpendCraftAnalytics
 import com.alperen.spendcraft.core.ai.GroqClient
 import com.alperen.spendcraft.core.premium.PremiumStateDataStore
 import com.alperen.spendcraft.data.db.dao.AIUsageDao
@@ -29,8 +30,9 @@ object RepositoryModule {
     fun provideTransactionsRepository(
         txDao: TxDao,
         categoryDao: CategoryDao,
-        accountDao: AccountDao
-    ): TransactionsRepository = TransactionsRepositoryImpl(txDao, categoryDao, accountDao)
+        accountDao: AccountDao,
+        analytics: SpendCraftAnalytics
+    ): TransactionsRepository = TransactionsRepositoryImpl(txDao, categoryDao, accountDao, analytics)
     
     @Provides
     @Singleton
@@ -44,8 +46,9 @@ object RepositoryModule {
         budgetDao: BudgetDao,
         budgetAlertDao: BudgetAlertDao,
         txDao: TxDao,
-        categoryDao: CategoryDao
-    ): BudgetRepository = BudgetRepositoryImpl(budgetDao, budgetAlertDao, txDao, categoryDao)
+        categoryDao: CategoryDao,
+        analytics: SpendCraftAnalytics
+    ): BudgetRepository = BudgetRepositoryImpl(budgetDao, budgetAlertDao, txDao, categoryDao, analytics)
     
     @Provides
     @Singleton

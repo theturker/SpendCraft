@@ -1,5 +1,6 @@
 package com.alperen.spendcraft.feature.transactions.ui
 
+import com.alperen.spendcraft.core.ui.CollapsingLargeTitle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -76,17 +77,10 @@ fun TransactionsListScreen(
     }
     
     // Scroll behavior ekleyerek iOS gibi collapsible davranış sağlıyoruz
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
         rememberTopAppBarState()
     )
     
-    // Scroll oranına göre text boyutunu ayarlayalım - daha çok küçülsün
-    val collapsedFraction = scrollBehavior.state.collapsedFraction
-    val titleFontSize = androidx.compose.ui.unit.lerp(
-        start = 34.sp,
-        stop = 17.sp,
-        fraction = collapsedFraction
-    )
     
     // iOS VStack pattern: Sadece scroll content, banner MainTabNavigation'da
     Scaffold(
@@ -141,30 +135,11 @@ fun TransactionsListScreen(
                     )
                 )
                 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(if (collapsedFraction > 0.5f) 64.dp else 152.dp)
-                        .align(Alignment.BottomCenter),
-                    contentAlignment = if (collapsedFraction > 0.5f) {
-                        Alignment.Center
-                    } else {
-                        Alignment.BottomStart
-                    }
-                ) {
-                    val context = LocalContext.current
-                    Text(
-                        text = context.getString(com.alperen.spendcraft.feature.transactions.R.string.transactions_title),
-                        fontSize = titleFontSize,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        modifier = if (collapsedFraction > 0.5f) {
-                            Modifier
-                        } else {
-                            Modifier.padding(start = 16.dp, bottom = 8.dp)
-                        }
-                    )
-                }
+                CollapsingLargeTitle(
+                    title = androidx.compose.ui.platform.LocalContext.current.getString(com.alperen.spendcraft.feature.transactions.R.string.transactions_title),
+                    collapsedFraction = { scrollBehavior.state.collapsedFraction },
+                    modifier = Modifier.matchParentSize()
+                )
             }
         }
     ) { paddingValues ->
@@ -410,7 +385,14 @@ private fun TransactionListRow(
         ) {
             // Amount - iOS: .subheadline, .semibold
             Text(
-                text = CurrencyFormatter.format(context, transaction.amount.minorUnits),
+                text = CurrencyFormatter.format(
+                    context,
+                    if (transaction.type == TransactionType.EXPENSE) {
+                        -transaction.amount.minorUnits
+                    } else {
+                        transaction.amount.minorUnits
+                    }
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = amountColor
@@ -473,7 +455,10 @@ private fun EmptyTransactionsState(
  * iOS: "d MMMM yyyy" with Turkish locale (TransactionsTabView.swift:198-208)
  */
 private fun groupTransactionsByDate(transactions: List<Transaction>): List<Pair<String, List<Transaction>>> {
-    val dateFormat = SimpleDateFormat("d MMMM yyyy", Locale("tr"))  // iOS format: "d MMMM yyyy"
+    // Locale("tr") sabitti; kullanici uygulama dilini Ingilizce yapinca bile
+    // baslikta "9 Eylul 2026" yaziyordu. LocaleHelper zaten Locale.setDefault
+    // cagirdigi icin varsayilan locale secili dili yansitiyor.
+    val dateFormat = SimpleDateFormat("d MMMM yyyy", Locale.getDefault())  // iOS format: "d MMMM yyyy"
     
     return transactions
         .sortedByDescending { it.timestampUtcMillis }
@@ -528,5 +513,4 @@ private fun TransactionsListScreenPreview() {
         onDeleteTransaction = {}
     )
 }
-
 

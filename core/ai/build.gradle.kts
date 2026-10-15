@@ -18,6 +18,10 @@ android {
             isMinifyEnabled = false
         }
     }
+    buildFeatures {
+        // AIRemoteConfig, debug'da fetch araligini sifirlamak icin BuildConfig.DEBUG okuyor
+        buildConfig = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -29,7 +33,11 @@ android {
 
 dependencies {
     implementation(project(":core:common"))
-    
+
+    // Firebase Remote Config - Groq anahtari uzaktan yonetiliyor
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.config.ktx)
+
     // Security
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
     

@@ -1,8 +1,6 @@
 package com.alperen.spendcraft.di
 
 import android.content.Context
-import com.alperen.spendcraft.core.analytics.AnalyticsLogger
-import com.google.firebase.analytics.FirebaseAnalytics
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -42,10 +40,6 @@ object AppModule {
             .build()
     }
 
-    @Provides @Singleton
-    fun provideAnalytics(@ApplicationContext context: Context): AnalyticsLogger {
-        return AnalyticsLogger(FirebaseAnalytics.getInstance(context))
-    }
 }
 
 

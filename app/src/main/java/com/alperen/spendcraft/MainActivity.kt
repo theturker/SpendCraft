@@ -24,7 +24,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.activity.enableEdgeToEdge
 import android.content.res.Configuration
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.alperen.spendcraft.navigation.AppNavHost
 import com.alperen.spendcraft.core.ui.SpendCraftTheme
 import com.alperen.spendcraft.reminder.ReminderScheduler
@@ -41,14 +40,14 @@ class MainActivity : ComponentActivity() {
     
     @Inject
     lateinit var firstLaunchHelper: FirstLaunchHelper
+
+    @Inject
+    lateinit var analytics: com.alperen.spendcraft.core.analytics.SpendCraftAnalytics
     
     // GoogleAuthService removed - auth is disabled
     // Billing removed - no in-app purchases on Android (like iOS)
     
     // googleSignInResult removed - auth is disabled
-    
-    // Native splash ekranı için ready flag
-    private var isReady = false
     
     // googleSignInLauncher removed - auth is disabled
     
@@ -61,29 +60,23 @@ class MainActivity : ComponentActivity() {
     }
     
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Native splash screen'i 2 saniye tut
-        val splashScreen = installSplashScreen()
-        splashScreen.setKeepOnScreenCondition { !isReady }
-        
         super.onCreate(savedInstanceState)
-        
-        // 2 saniye sonra splash'i kapat
-        window.decorView.postDelayed({
-            isReady = true
-        }, 2000)
-        
+
         // Modern edge-to-edge display için enableEdgeToEdge kullan
         enableEdgeToEdge()
         
         // Window ayarları - Safe area için
         WindowCompat.setDecorFitsSystemWindows(window, false)
         
-        // Splash screen'i hemen başlat - Android native splash'i bypass et
         setContent {
             val context = LocalContext.current
             val scope = rememberCoroutineScope()
             val themeMode by ThemeHelper.getThemeMode(context).collectAsState(initial = ThemeMode.SYSTEM)
-            val isFirstLaunch by firstLaunchHelper.isFirstLaunch.collectAsState(initial = true)
+            // DataStore okumasi asenkron. Baslangic degeri `true` verildiginde her
+            // soguk aciliste, deger diskten gelene kadar onboarding ekrani bir an
+            // gorunuyordu. `null` = "henuz bilinmiyor": bu sirada bos yuzey cizilir.
+            val isFirstLaunch: Boolean? by firstLaunchHelper.isFirstLaunch
+                .collectAsState(initial = null)
             
             // Calculate isDarkMode based on theme mode
             val systemInDarkTheme = androidx.compose.foundation.isSystemInDarkTheme()
@@ -122,20 +115,23 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    // Native splash sonrası uygulama akışı
-                    when {
-                        isFirstLaunch -> {
+                    when (isFirstLaunch) {
+                        // Ilk acilis mi henuz bilinmiyor; ekrani bos birak.
+                        null -> Unit
+
+                        true -> {
                             // iOS'taki OnboardingView
                             OnboardingScreen(
                                 onFinish = {
                                     // Mark first launch as completed
+                                    analytics.logOnboardingCompleted()
                                     scope.launch {
                                         firstLaunchHelper.setFirstLaunchCompleted()
                                     }
                                 }
                             )
                         }
-                        else -> {
+                        false -> {
                             // Authentication tamamen devre dışı - kullanıcılar direkt ana ekrana girer
                             AppNavHost()
                         }

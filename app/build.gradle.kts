@@ -17,8 +17,8 @@ android {
         applicationId = "com.alperen.spendcraft"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = 36
-        versionCode = 17
-        versionName = "1.0.7"
+        versionCode = 18
+        versionName = "2.0.0"
 
         vectorDrawables { useSupportLibrary = true }
     }
@@ -70,6 +70,7 @@ dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:common"))
     implementation(project(":core:premium"))
+    implementation(project(":core:billing"))
     implementation(project(":core:ai"))
     implementation(project(":core:notifications"))
     implementation(project(":domain"))
@@ -91,6 +92,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation("androidx.core:core-splashscreen:1.0.1")
 
     implementation(libs.androidx.activity.compose)

@@ -1,16 +1,24 @@
-<!-- iOS SF Symbol: bell.badge.fill -->
+<!-- iOS SF Symbol karşılığı: bell.badge.fill -->
+<!-- Rozet kırmızıydı; Icon(tint=) tek renge düzleştirdiği için çana yapışıp
+     okunmuyordu. Çan küçültülüp rozet tamamen dışına alındı, böylece tek
+     renkte de iki şekil ayrı görünüyor. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- Bell shape -->
+    <!-- Çan -->
+    <group
+        android:pivotX="8"
+        android:pivotY="22"
+        android:scaleX="0.8"
+        android:scaleY="0.8">
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M12,22c1.1,0 2,-0.9 2,-2h-4c0,1.1 0.89,2 2,2zM18,16v-5c0,-3.07 -1.64,-5.64 -4.5,-6.32V4c0,-0.83 -0.67,-1.5 -1.5,-1.5s-1.5,0.67 -1.5,1.5v0.68C7.63,5.36 6,7.92 6,11v5l-2,2v1h16v-1l-2,-2z"/>
+    </group>
+    <!-- Rozet -->
     <path
-        android:fillColor="#000000"
-        android:pathData="M12,22c1.1,0 2,-0.9 2,-2h-4c0,1.1 0.89,2 2,2zM18,16v-5c0,-3.07 -1.64,-5.64 -4.5,-6.32V4c0,-0.83 -0.67,-1.5 -1.5,-1.5s-1.5,0.67 -1.5,1.5v0.68C7.63,5.36 6,7.92 6,11v5l-2,2v1h16v-1l-2,-2z"/>
-    <!-- Badge (notification dot) - drawn as circle path -->
-    <path
-        android:fillColor="#FF0000"
-        android:pathData="M18,3C16.34,3 15,4.34 15,6C15,7.66 16.34,9 18,9C19.66,9 21,7.66 21,6C21,4.34 19.66,3 18,3Z"/>
+        android:fillColor="#FF000000"
+        android:pathData="M17.7,5.3m-3.2,0a3.2,3.2 0 1,0 6.4,0a3.2,3.2 0 1,0 -6.4,0Z"/>
 </vector>
-

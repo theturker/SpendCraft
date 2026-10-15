@@ -18,5 +18,19 @@
     <string name="ai_advice_type_budget_optimization_desc">Optimize your budget</string>
     <string name="ai_advice_type_savings_advice">Savings Advice</string>
     <string name="ai_advice_type_savings_advice_desc">Learn ways to save money</string>
+    <string name="ai_minimum_entries_title">More data is needed</string>
+    <string name="ai_minimum_entries_message">You need at least %1$d transaction entries to use AI suggestions. Add a few more records for more accurate and personalized results.</string>
+    <string name="ai_minimum_entries_hint">AI suggestions require at least %1$d transactions. You currently have %2$d entries.</string>
+    <string name="ai_error_temporarily_unavailable">We can’t generate AI suggestions right now. Please try again later.</string>
+    <string name="ai_error_network">Please check your internet connection and try again.</string>
     <string name="back">Back</string>
+    <string name="ai_history_title">Past suggestions</string>
+    <string name="ai_history_clear">Delete all</string>
+    <string name="ai_history_clear_confirm">Delete all history?</string>
+    <string name="ai_history_cancel">Cancel</string>
+    <string name="ai_history_close">Close</string>
+    <string name="ai_history_delete">Delete</string>
+    <string name="ai_history_item_fallback">AI suggestion</string>
+    <string name="ai_history_empty_title">No suggestions yet</string>
+    <string name="ai_history_empty_subtitle">The AI suggestions you receive are collected here so you can read them again anytime.</string>
 </resources>

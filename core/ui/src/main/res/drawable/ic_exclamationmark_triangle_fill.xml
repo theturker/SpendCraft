@@ -8,10 +8,6 @@
     <!-- Warning triangle -->
     <path
         android:fillColor="#FF000000"
-        android:pathData="M1,21h22L12,2L1,21z"/>
-    
-    <!-- Exclamation mark (white) -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M13,16h-2v2h2V16z M13,10h-2v4h2V10z"/>
+        android:fillType="evenOdd"
+        android:pathData="M1,21h22L12,2L1,21z M13,16h-2v2h2V16z M13,10h-2v4h2V10z"/>
 </vector>

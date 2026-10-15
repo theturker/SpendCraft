@@ -11,6 +11,10 @@ import dagger.hilt.android.HiltAndroidApp
 
 @HiltAndroidApp
 class SpendCraftApplication : Application() {
+
+    @javax.inject.Inject
+    lateinit var aiRemoteConfig: com.alperen.spendcraft.core.ai.AIRemoteConfig
+
     
     override fun onCreate() {
         super.onCreate()
@@ -23,6 +27,10 @@ class SpendCraftApplication : Application() {
         FirebaseCrashlytics.getInstance()
         FirebasePerformance.getInstance()
         
+        // AI ayarlarini (Groq anahtari, kota, acik/kapali) konsoldan cek.
+        // Anahtar artik koda gomulu degil; buradan gelmezse AI istegi yapilmaz.
+        aiRemoteConfig.fetchAndActivate()
+
         // Set up theme
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
     }

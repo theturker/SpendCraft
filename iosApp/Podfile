@@ -10,6 +10,7 @@ target 'SpendCraftiOS' do
   pod 'Firebase/Auth'
   pod 'Firebase/Firestore'
   pod 'Firebase/Crashlytics'
+  pod 'Firebase/RemoteConfig'
   
   # Google Mobile Ads
   pod 'Google-Mobile-Ads-SDK'

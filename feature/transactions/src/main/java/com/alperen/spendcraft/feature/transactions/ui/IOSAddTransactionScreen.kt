@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.alperen.spendcraft.core.model.Category
 import com.alperen.spendcraft.core.ui.*
@@ -146,27 +147,40 @@ fun IOSAddTransactionScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         // iOS: CurrencyTextField - Binlik ayırıcı ile formatlama
+                        // Saga hizali: alan tum satiri kaplayinca rakam ile para
+                        // birimi arasinda kocaman bir bosluk kaliyor, alan gereksiz
+                        // genis gorunuyordu. Rakam artik sembolun yanina yaslaniyor.
                         com.alperen.spendcraft.core.ui.CurrencyTextField(
                             value = amount,
                             onValueChange = { amount = it },
-                            placeholder = { Text("0.00") },
-                            textStyle = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.weight(1f),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color.Transparent,
-                                unfocusedBorderColor = Color.Transparent
+                            placeholder = {
+                                Text(
+                                    text = "0,00",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.End,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            },
+                            textStyle = MaterialTheme.typography.titleLarge.copy(
+                                textAlign = TextAlign.End
                             ),
+                            modifier = Modifier.weight(1f),
                             singleLine = true
                         )
-                        
+
                         Text(
-                            text = "₺",
+                            // Sabit "₺" yerine secili para birimi; kullanici USD
+                            // sectiginde bile ₺ gosteriliyordu.
+                            text = com.alperen.spendcraft.core.ui.CurrencyFormatter
+                                .getCurrencySymbol(context),
                             style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 8.dp)
                         )
                     }
                 }
@@ -368,17 +382,13 @@ fun IOSAddTransactionScreen(
             // 6. Note Section
             item {
                 FormSection(title = context.getString(com.alperen.spendcraft.feature.transactions.R.string.note)) {
-                    OutlinedTextField(
+                    com.alperen.spendcraft.core.ui.PlainTextField(
                         value = note,
                         onValueChange = { note = it },
-                        placeholder = { Text(context.getString(com.alperen.spendcraft.feature.transactions.R.string.note_placeholder)) },
+                        placeholder = context.getString(com.alperen.spendcraft.feature.transactions.R.string.note_placeholder),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Color.Transparent,
-                            unfocusedBorderColor = Color.Transparent
-                        ),
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
                         textStyle = MaterialTheme.typography.bodyMedium
                     )
                 }

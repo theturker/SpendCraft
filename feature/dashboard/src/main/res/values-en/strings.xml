@@ -59,4 +59,5 @@
     <string name="achievement_desc_5_categories">Use 5 different categories</string>
     <string name="achievement_desc_50_transactions">Record 50 transactions</string>
     <string name="points">Points</string>
+    <string name="no_budget_short">No budget</string>
 </resources>

@@ -5,6 +5,12 @@ import Firebase
 @main
 struct SpendCraftiOSApp: App {
     let persistenceController = CoreDataStack.shared
+
+    // Abonelik durumunun tek dogruluk kaynagi. StoreKit 2'de Transaction.updates
+    // dinleyicisi acilista baslatilmazsa, uygulama disinda tamamlanan islemler
+    // (bekleyen odeme, aile paylasimi, iade) hicbir zaman finish() edilmez ve
+    // tekrar tekrar teslim edilir.
+    @Environment(\.scenePhase) private var scenePhase
     
     init() {
         // Configure Firebase
@@ -20,14 +26,31 @@ struct SpendCraftiOSApp: App {
         RecurringAutomationManager.shared.registerBackgroundTasks()
         
         // Request notification authorization on first launch
-        Task {
-            _ = await NotificationManager.shared.requestAuthorization()
+        // (-showPaywall ile baslatildiginda atlanir: ekran goruntusu alirken
+        //  izin diyalogu paywall'in ustunu kapatiyor. Yalnizca DEBUG.)
+        var skipsPermissionPrompt = false
+        #if DEBUG
+        skipsPermissionPrompt = ProcessInfo.processInfo.arguments.contains("-showPaywall")
+            || ProcessInfo.processInfo.arguments.contains("-showAIHistory")
+        #endif
+        if !skipsPermissionPrompt {
+            Task {
+                _ = await NotificationManager.shared.requestAuthorization()
+            }
         }
         
         // Preload interstitial ads for better UX (hemen yükle)
         DispatchQueue.main.async {
             print("📱 App started - Preloading interstitial ads...")
             AdsManager.shared.loadInterstitialAd()
+        }
+
+        // AI ayarlarini (Groq anahtari, kota, acik/kapali) konsoldan cek.
+        AIRemoteConfig.shared.fetchAndActivate()
+
+        // StoreKit dinleyicisini baslat ve mevcut yetkilendirmeyi dogrula.
+        Task { @MainActor in
+            StoreManager.shared.start()
         }
     }
 
@@ -47,6 +70,13 @@ struct SpendCraftiOSApp: App {
                     
                     // Preload interstitial ad if needed
                     AdsManager.shared.loadInterstitialAd()
+                }
+                .onChange(of: scenePhase) { phase in
+                    // Uygulama one geldiginde abonelik durumunu Apple'dan tazele:
+                    // iptal/iade sonrasi erisimin kapanmasini saglayan yer burasi.
+                    if phase == .active {
+                        Task { await StoreManager.shared.refreshPurchasedProducts() }
+                    }
                 }
         }
     }

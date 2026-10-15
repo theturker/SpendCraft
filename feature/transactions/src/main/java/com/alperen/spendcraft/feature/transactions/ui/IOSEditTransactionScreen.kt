@@ -21,6 +21,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.alperen.spendcraft.core.model.Category
@@ -49,8 +50,15 @@ fun IOSEditTransactionScreen(
     val context = LocalContext.current
     
     // Load existing transaction data - EditTransactionView.swift:223-244
-    var amount by remember { 
-        mutableStateOf((transaction.amount.minorUnits / 100.0).toString().replace(".0", ""))
+    // Not: onceki hali `.toString().replace(".0", "")` idi. replace sabitlenmemis
+    // oldugu icin kurus kismi 0 ile baslayan tutarlar bozuluyordu:
+    // 10.05 -> "10.05" -> ".0" silinince "105". Tam sayilarda ondalik kismi
+    // atmak icin artik bolme kalanina bakiliyor.
+    var amount by remember {
+        val value = transaction.amount.minorUnits / 100.0
+        mutableStateOf(
+            if (value % 1.0 == 0.0) value.toLong().toString() else value.toString()
+        )
     }
     var note by remember { mutableStateOf(transaction.note ?: "") }
     val isIncomeState = remember { mutableStateOf(transaction.type == TransactionType.INCOME) }
@@ -141,27 +149,37 @@ fun IOSEditTransactionScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        OutlinedTextField(
+                        // Ekleme ekraniyla ayni alan: binlik ayirici ile formatlama.
+                        com.alperen.spendcraft.core.ui.CurrencyTextField(
                             value = amount,
                             onValueChange = { amount = it },
-                            placeholder = { Text("0.00") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            modifier = Modifier.weight(1f),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color.Transparent,
-                                unfocusedBorderColor = Color.Transparent
+                            placeholder = {
+                                Text(
+                                    text = "0,00",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.End,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            },
+                            textStyle = MaterialTheme.typography.titleLarge.copy(
+                                textAlign = TextAlign.End
                             ),
-                            textStyle = MaterialTheme.typography.titleLarge
+                            modifier = Modifier.weight(1f),
+                            singleLine = true
                         )
                         
                         Text(
-                            text = stringResource(com.alperen.spendcraft.core.ui.R.string.currency_symbol_lira),
+                            // Sabit lira yerine secili para birimi.
+                            text = com.alperen.spendcraft.core.ui.CurrencyFormatter
+                                .getCurrencySymbol(LocalContext.current),
                             style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 8.dp)
                         )
                     }
                 }
@@ -268,17 +286,13 @@ fun IOSEditTransactionScreen(
             // iOS: EditTransactionView.swift:180-182
             item {
                 FormSection(title = stringResource(com.alperen.spendcraft.core.ui.R.string.note)) {
-                    OutlinedTextField(
+                    com.alperen.spendcraft.core.ui.PlainTextField(
                         value = note,
                         onValueChange = { note = it },
-                        placeholder = { Text(stringResource(com.alperen.spendcraft.core.ui.R.string.note_optional)) },
+                        placeholder = stringResource(com.alperen.spendcraft.core.ui.R.string.note_optional),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Color.Transparent,
-                            unfocusedBorderColor = Color.Transparent
-                        ),
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
                         textStyle = MaterialTheme.typography.bodyMedium
                     )
                 }
