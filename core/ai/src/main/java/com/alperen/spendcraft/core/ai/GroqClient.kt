@@ -48,7 +48,8 @@ class GroqClient @Inject constructor(
     ): Result<String> = withContext(Dispatchers.IO) {
         var connection: HttpURLConnection? = null
         try {
-            val request = GroqRequest(messages = messages, model = remoteConfig.aiModel)
+            val formatRules = GroqMessage(role = "system", content = AdviceText.FORMAT_RULES)
+            val request = GroqRequest(messages = listOf(formatRules) + messages, model = remoteConfig.aiModel)
             val jsonRequest = buildJsonRequest(request)
             
             val url = URL("https://api.groq.com/openai/v1/chat/completions")
@@ -66,12 +67,12 @@ class GroqClient @Inject constructor(
             val responseCode = connection.responseCode
             if (responseCode == 200) {
                 val response = connection.inputStream.bufferedReader().readText()
-                val content = parseResponse(response)
+                val content = AdviceText.plain(parseResponse(response))
                 if (content.isBlank()) {
                     android.util.Log.w("GroqClient", "Groq boş cevap döndü (model=${request.model}): ${response.take(200)}")
                     Result.failure(GroqApiException.ServiceUnavailable(statusCode = 200, responseBody = response))
                 } else {
-                    Result.success(content.trim())
+                    Result.success(content)
                 }
             } else {
                 val errorBody = connection.errorStream?.bufferedReader()?.use { it.readText() }
