@@ -4,6 +4,7 @@
 "settings.title" = "Ayarlar";
 "settings.accounts" = "Hesaplar";
 "settings.currency" = "Para Birimi";
+"settings.ad.privacy" = "Reklam gizlilik tercihleri";
 "settings.language" = "Dil";
 "settings.language.selection" = "Dil Seçimi";
 "settings.language.restart.message" = "Uygulamayı kapatıp yeniden açarak değişiklikleri uygulayın.";

@@ -33,6 +33,7 @@ dependencies {
     
     // AdMob
     implementation(libs.play.services.ads)
+    implementation(libs.user.messaging.platform)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

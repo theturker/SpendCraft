@@ -31,8 +31,10 @@ fun AdMobBanner(
     var adError by remember { mutableStateOf<String?>(null) }
     var adView by remember { mutableStateOf<AdView?>(null) }
 
-    // Premium kullanıcılar için reklam gösterme
-    if (isPremium) {
+    val canRequestAds by AdConsent.canRequestAds.collectAsState()
+
+    // Premium kullanıcılar için ve reklam izni yokken reklam gösterme
+    if (isPremium || !canRequestAds) {
         return
     }
 

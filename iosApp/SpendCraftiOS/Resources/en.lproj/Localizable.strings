@@ -4,6 +4,7 @@
 "settings.title" = "Settings";
 "settings.accounts" = "Accounts";
 "settings.currency" = "Currency";
+"settings.ad.privacy" = "Ad privacy choices";
 "settings.language" = "Language";
 "settings.language.selection" = "Language Selection";
 "settings.language.restart.message" = "Close and reopen the app to apply changes.";

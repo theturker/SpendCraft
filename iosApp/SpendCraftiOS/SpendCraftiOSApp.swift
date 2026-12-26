@@ -16,9 +16,6 @@ struct SpendCraftiOSApp: App {
         // Configure Firebase
         FirebaseApp.configure()
         
-        // Initialize Google Mobile Ads
-        AdsManager.shared.initializeAds()
-        
         // Seed initial data on first launch
         CoreDataStack.shared.seedInitialData()
         
@@ -39,12 +36,6 @@ struct SpendCraftiOSApp: App {
             }
         }
         
-        // Preload interstitial ads for better UX (hemen yükle)
-        DispatchQueue.main.async {
-            print("📱 App started - Preloading interstitial ads...")
-            AdsManager.shared.loadInterstitialAd()
-        }
-
         // AI ayarlarini (Groq anahtari, kota, acik/kapali) konsoldan cek.
         AIRemoteConfig.shared.fetchAndActivate()
 
@@ -68,8 +59,8 @@ struct SpendCraftiOSApp: App {
                     // Clear app icon badge on app open
                     NotificationManager.shared.clearBadge()
                     
-                    // Preload interstitial ad if needed
-                    AdsManager.shared.loadInterstitialAd()
+                    // Reklam izni alınınca ilk geçiş reklamı da yüklenir
+                    AdsManager.shared.gatherConsent()
                 }
                 .onChange(of: scenePhase) { phase in
                     // Uygulama one geldiginde abonelik durumunu Apple'dan tazele:

@@ -204,6 +204,7 @@
     <string name="settings_notification_settings">Notification Settings</string>
     <string name="settings_section_data_management">Data Management</string>
     <string name="settings_export_import">Export/Import</string>
+    <string name="settings_ad_privacy">Ad privacy choices</string>
     <string name="settings_section_app">App</string>
     <string name="settings_version">Version</string>
     <string name="settings_total_transactions">Total Transactions</string>

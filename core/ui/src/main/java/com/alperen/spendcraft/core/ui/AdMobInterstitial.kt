@@ -37,13 +37,13 @@ class AdMobInterstitialManager private constructor() {
         
         private const val TAG = "AdMobInterstitial"
         
-        // Ad Unit IDs - iOS AdUnitIDs ile aynı yapı
+        // Reklam birimleri: AdMob her uygulama için ayrı birim ister, iOS kimliği Android'de kullanılmaz
         object AdUnitIDs {
             // Test IDs - Google'ın test ID'leri
             const val INTERSTITIAL_TEST = "ca-app-pub-3940256099942544/1033173712"
             
-            // Production ID - iOS ile aynı ID kullanılıyor
-            const val INTERSTITIAL_PRODUCTION = "ca-app-pub-3199248450820147/4092156468"
+            // AdMob > Paratik (Android) > "aigecis" geçiş birimi
+            const val INTERSTITIAL_PRODUCTION = "ca-app-pub-3199248450820147/6581367557"
             
             // Production ID kullan - Test için BuildConfig.DEBUG kontrolü eklenebilir
             fun getInterstitialAdUnitId(): String {
@@ -66,6 +66,8 @@ class AdMobInterstitialManager private constructor() {
             return
         }
         
+        if (!AdConsent.canRequestAds.value) return
+
         MobileAds.initialize(context) { initializationStatus ->
             Log.d(TAG, "AdMob initialized: ${initializationStatus.adapterStatusMap}")
             // İlk reklamı yükle
@@ -83,6 +85,8 @@ class AdMobInterstitialManager private constructor() {
             return
         }
         
+        if (!AdConsent.canRequestAds.value) return
+
         if (isLoading) {
             Log.d(TAG, "⚠️ Already loading an interstitial ad")
             return
@@ -240,9 +244,11 @@ fun rememberInterstitialAdLoader(
     val context = androidx.compose.ui.platform.LocalContext.current
     val manager = remember { AdMobInterstitialManager.getInstance() }
     
+    val canRequestAds by AdConsent.canRequestAds.collectAsState()
+
     // Initialize on first composition
-    LaunchedEffect(isPremium) {
-        if (!isPremium) {
+    LaunchedEffect(isPremium, canRequestAds) {
+        if (!isPremium && canRequestAds) {
             manager.initialize(context, isPremium)
         }
     }

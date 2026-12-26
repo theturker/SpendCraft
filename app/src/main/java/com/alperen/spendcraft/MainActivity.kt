@@ -64,6 +64,10 @@ class MainActivity : ComponentActivity() {
 
         // Modern edge-to-edge display için enableEdgeToEdge kullan
         enableEdgeToEdge()
+
+        com.alperen.spendcraft.core.ui.AndroidAdConsent.gather(this) {
+            com.google.android.gms.ads.MobileAds.initialize(applicationContext) {}
+        }
         
         // Window ayarları - Safe area için
         WindowCompat.setDecorFitsSystemWindows(window, false)

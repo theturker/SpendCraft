@@ -8,11 +8,16 @@
 import Foundation
 import GoogleMobileAds
 import SwiftUI
+import UserMessagingPlatform
 
 class AdsManager: NSObject, ObservableObject {
     static let shared = AdsManager()
     
     @Published var isPremium: Bool = false
+    @Published private(set) var canRequestAds = false
+    @Published private(set) var privacyOptionsRequired = false
+    private var hasGatheredConsent = false
+    private var didStartAds = false
     
     // Test Ad Unit IDs - Production'da gerçek ID'ler kullanılmalı
     struct AdUnitIDs {
@@ -46,8 +51,58 @@ class AdsManager: NSObject, ObservableObject {
         self.isPremium = UserDefaults.standard.bool(forKey: "isPremium")
     }
     
+    /// Avrupa'daki kullanıcıya reklam izni penceresini gösterir; izin gelmeden reklam istenmez.
+    @MainActor
+    func gatherConsent() {
+        guard !isPremium, !hasGatheredConsent else { return }
+        hasGatheredConsent = true
+
+        ConsentInformation.shared.requestConsentInfoUpdate(with: RequestParameters()) { error in
+            Task { @MainActor in
+                guard error == nil else {
+                    AdsManager.shared.publishConsent()
+                    return
+                }
+                ConsentForm.loadAndPresentIfRequired(from: Self.topViewController) { _ in
+                    Task { @MainActor in AdsManager.shared.publishConsent() }
+                }
+            }
+        }
+        // Önceki oturumda alınan izinle beklemeden başla.
+        publishConsent()
+    }
+
+    @MainActor
+    func showPrivacyOptions() {
+        ConsentForm.presentPrivacyOptionsForm(from: Self.topViewController) { _ in
+            Task { @MainActor in AdsManager.shared.publishConsent() }
+        }
+    }
+
+    @MainActor
+    private func publishConsent() {
+        let info = ConsentInformation.shared
+        canRequestAds = info.canRequestAds
+        privacyOptionsRequired = info.privacyOptionsRequirementStatus == .required
+        guard canRequestAds, !didStartAds else { return }
+        didStartAds = true
+        initializeAds()
+        loadInterstitialAd()
+    }
+
+    @MainActor
+    private static var topViewController: UIViewController? {
+        var controller = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+            .first(where: \.isKeyWindow)?
+            .rootViewController
+        while let presented = controller?.presentedViewController { controller = presented }
+        return controller
+    }
+
     /// Google Mobile Ads SDK'sını başlat
-    func initializeAds() {
+    private func initializeAds() {
         MobileAds.shared.start { status in
             print("Google Mobile Ads SDK initialized")
             print("Adapter statuses:")
@@ -71,7 +126,7 @@ class AdsManager: NSObject, ObservableObject {
     
     /// Banner reklam gösterilmeli mi?
     func shouldShowAds() -> Bool {
-        return !isPremium
+        return !isPremium && canRequestAds
     }
     
     // MARK: - Interstitial Ads
@@ -83,6 +138,8 @@ class AdsManager: NSObject, ObservableObject {
             return
         }
         
+        guard canRequestAds else { return }
+
         print("🔄 Loading interstitial ad with ID: \(AdUnitIDs.interstitial)")
         
         InterstitialAd.load(

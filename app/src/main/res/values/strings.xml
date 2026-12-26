@@ -235,6 +235,7 @@
     <string name="settings_notification_settings">Bildirim Ayarları</string>
     <string name="settings_section_data_management">Veri Yönetimi</string>
     <string name="settings_export_import">Dışa/İçe Aktar</string>
+    <string name="settings_ad_privacy">Reklam gizlilik tercihleri</string>
     <string name="settings_section_app">Uygulama</string>
     <string name="settings_version">Versiyon</string>
     <string name="settings_total_transactions">Toplam İşlem</string>

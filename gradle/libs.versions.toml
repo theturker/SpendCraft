@@ -35,6 +35,7 @@ espresso = "3.6.1"
 inAppReview = "2.0.1"
 coroutines = "1.8.1"
 admob = "23.6.0"
+userMessagingPlatform = "3.1.0"
 playBilling = "8.0.0"
 uiGraphics = "1.9.2"
 
@@ -97,6 +98,7 @@ androidx-material-icons-extended = { module = "androidx.compose.material:materia
 
 # AdMob
 play-services-ads = { module = "com.google.android.gms:play-services-ads", version.ref = "admob" }
+user-messaging-platform = { module = "com.google.android.ump:user-messaging-platform", version.ref = "userMessagingPlatform" }
 play-billing-ktx = { module = "com.android.billingclient:billing-ktx", version.ref = "playBilling" }
 androidx-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics", version.ref = "uiGraphics" }
 

@@ -36,6 +36,7 @@ struct SettingsView: View {
     @State private var showPaywall = false
 
     @StateObject private var storeManager = StoreManager.shared
+    @ObservedObject private var adsManager = AdsManager.shared
     
     var body: some View {
         List {
@@ -369,7 +370,14 @@ struct SettingsView: View {
             
             // App Info
             Section {
-                
+                if adsManager.privacyOptionsRequired {
+                    Button {
+                        adsManager.showPrivacyOptions()
+                    } label: {
+                        Text(NSLocalizedString("settings.ad.privacy", comment: "Ad privacy choices"))
+                    }
+                }
+
                 HStack {
                     Text(NSLocalizedString("settings.total.transactions", comment: "Total Transactions"))
                     Spacer()

@@ -68,6 +68,7 @@ fun IOSSettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val adPrivacyRequired by com.alperen.spendcraft.core.ui.AdConsent.privacyOptionsRequired.collectAsState()
     val scope = rememberCoroutineScope()
     
     var showSignOutDialog by remember { mutableStateOf(false) }
@@ -495,6 +496,19 @@ fun IOSSettingsScreen(
                     position = ListItemPosition.First,
                     onClick = onNavigateToLanguageSettings
                 )
+            }
+
+            if (adPrivacyRequired) {
+                item { IOSListItemDivider() }
+                item {
+                    SettingsListItem(
+                        icon = CoreR.drawable.ic_gearshape_fill,
+                        iconColor = IOSColors.Blue,
+                        title = context.getString(com.alperen.spendcraft.R.string.settings_ad_privacy),
+                        position = ListItemPosition.Middle,
+                        onClick = { com.alperen.spendcraft.core.ui.AdConsent.showPrivacyOptions() }
+                    )
+                }
             }
             
             item {
